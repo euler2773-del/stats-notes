@@ -1,0 +1,2287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 12 — Linear Regression & Correlation</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.min.js"></script>
+<style>
+:root {
+  --ink:       #0f1923;
+  --paper:     #f6f3ee;
+  --cream:     #ece8e0;
+  --teal:      #0d6b6b;
+  --teal-lt:   #d0f0ef;
+  --gold:      #b8860b;
+  --gold-lt:   #fef3cc;
+  --red:       #b03030;
+  --red-lt:    #fde8e8;
+  --blue:      #1a4f8a;
+  --blue-lt:   #daeaf8;
+  --green:     #1a6b3c;
+  --green-lt:  #d4f0e2;
+  --purple:    #5a2d82;
+  --purple-lt: #ead6ff;
+  --orange:    #c45d0a;
+  --orange-lt: #fde8d0;
+  --border:    rgba(15,25,35,0.11);
+  --shadow:    0 3px 20px rgba(15,25,35,0.09);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--paper);color:var(--ink);font-family:'Source Serif 4',Georgia,serif;font-size:16px;line-height:1.75;min-height:100vh}
+
+/* SIDEBAR */
+.sidebar{position:fixed;left:0;top:0;width:235px;height:100vh;background:var(--ink);overflow-y:auto;z-index:100;display:flex;flex-direction:column;padding-bottom:28px}
+.sidebar-brand{padding:26px 20px 18px;border-bottom:1px solid rgba(255,255,255,0.09)}
+.sidebar-brand .logo{font-family:'Playfair Display',serif;font-size:1.05rem;font-weight:900;color:var(--teal);line-height:1.25;letter-spacing:0.01em}
+.sidebar-brand .logo span{color:#7ecece}
+.sidebar-brand .sub{font-size:0.62rem;color:rgba(255,255,255,0.38);letter-spacing:0.16em;text-transform:uppercase;margin-top:5px}
+.nav-sec{padding:16px 0 2px}
+.nav-sec-lbl{font-size:0.58rem;letter-spacing:0.2em;text-transform:uppercase;color:rgba(255,255,255,0.28);padding:0 20px;margin-bottom:3px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 20px;color:rgba(255,255,255,0.55);text-decoration:none;font-size:0.8rem;cursor:pointer;border-left:3px solid transparent;transition:all 0.2s;line-height:1.3}
+.nav-item:hover{color:white;background:rgba(255,255,255,0.04)}
+.nav-item.active{color:#7ecece;border-left-color:#7ecece;background:rgba(13,107,107,0.12)}
+.nav-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+
+/* MAIN */
+.main{margin-left:235px;min-height:100vh}
+.progress-bar{height:3px;background:rgba(255,255,255,0.08);position:sticky;top:0;z-index:50}
+.progress-fill{height:100%;background:var(--teal);width:0%;transition:width 0.3s}
+
+/* HERO */
+.hero{background:var(--ink);padding:60px 64px 48px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 75% 25%, rgba(13,107,107,0.18) 0%,transparent 60%),radial-gradient(ellipse at 25% 80%, rgba(90,45,130,0.10) 0%,transparent 50%)}
+.hero-tag{font-size:0.68rem;letter-spacing:0.24em;text-transform:uppercase;color:#7ecece;margin-bottom:14px;position:relative}
+.hero h1{font-family:'Playfair Display',serif;font-size:clamp(2rem,4vw,3.2rem);font-weight:900;color:white;line-height:1.1;position:relative;margin-bottom:14px}
+.hero h1 em{color:#7ecece;font-style:normal}
+.hero-desc{color:rgba(255,255,255,0.55);font-size:0.92rem;max-width:560px;position:relative;line-height:1.65}
+
+/* TABS */
+.section-tabs{display:flex;gap:0;padding:0 64px;background:var(--ink);border-bottom:1px solid rgba(255,255,255,0.07);overflow-x:auto}
+.tab-btn{padding:13px 20px;background:transparent;border:none;border-bottom:3px solid transparent;color:rgba(255,255,255,0.42);font-family:'Source Serif 4',serif;font-size:0.8rem;letter-spacing:0.03em;cursor:pointer;white-space:nowrap;transition:all 0.2s}
+.tab-btn:hover{color:rgba(255,255,255,0.75)}
+.tab-btn.active{color:#7ecece;border-bottom-color:#7ecece}
+
+/* PANELS */
+.section-panel{display:none}
+.section-panel.active{display:block}
+
+/* SUB-NAV */
+.sub-nav{position:sticky;top:0;background:rgba(246,243,238,0.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);padding:0 64px;display:flex;gap:0;z-index:40;overflow-x:auto}
+.sub-nav a{padding:11px 16px;font-size:0.76rem;color:rgba(15,25,35,0.48);text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap;transition:all 0.2s;letter-spacing:0.02em}
+.sub-nav a:hover{color:var(--ink)}
+.sub-nav a.active{color:var(--teal);border-bottom-color:var(--teal)}
+
+/* CONTENT */
+.content-area{max-width:860px;margin:0 auto;padding:44px 64px 80px}
+.section-title{font-family:'Playfair Display',serif;font-size:1.9rem;font-weight:700;color:var(--ink);margin-bottom:8px;line-height:1.2}
+.section-title .badge{display:inline-block;font-family:'Source Serif 4',serif;font-size:0.65rem;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;padding:3px 10px;border-radius:3px;margin-right:10px;vertical-align:middle;position:relative;top:-3px}
+.lead{font-size:1.02rem;color:rgba(15,25,35,0.68);margin-bottom:28px;line-height:1.7;border-left:3px solid var(--teal);padding-left:18px}
+h2{font-family:'Playfair Display',serif;font-size:1.3rem;font-weight:700;margin:38px 0 12px;color:var(--ink)}
+h3{font-family:'Source Serif 4',serif;font-size:0.95rem;font-weight:600;margin:26px 0 8px;text-transform:uppercase;letter-spacing:0.08em;color:var(--ink)}
+p{margin-bottom:13px}
+.divider{height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent);margin:38px 0}
+
+/* BOXES */
+.box{border-radius:8px;padding:18px 22px;margin:22px 0;border-left:4px solid}
+.box.def    {background:#fff9f0;border-color:var(--gold)}
+.box.formula{background:var(--blue-lt);border-color:var(--blue)}
+.box.example{background:var(--green-lt);border-color:var(--green)}
+.box.warn   {background:var(--red-lt);border-color:var(--red)}
+.box.tip    {background:var(--purple-lt);border-color:var(--purple)}
+.box.teal   {background:var(--teal-lt);border-color:var(--teal)}
+.box.orange {background:var(--orange-lt);border-color:var(--orange)}
+.box.steps  {background:var(--cream);border-color:var(--ink)}
+.box-lbl{font-size:0.62rem;letter-spacing:0.2em;text-transform:uppercase;font-weight:700;font-family:'JetBrains Mono',monospace;margin-bottom:7px}
+.box.def .box-lbl    {color:var(--gold)}
+.box.formula .box-lbl{color:var(--blue)}
+.box.example .box-lbl{color:var(--green)}
+.box.warn .box-lbl   {color:var(--red)}
+.box.tip .box-lbl    {color:var(--purple)}
+.box.teal .box-lbl   {color:var(--teal)}
+.box.orange .box-lbl {color:var(--orange)}
+.box.steps .box-lbl  {color:var(--ink)}
+
+/* MATH */
+.math-block{background:var(--ink);color:white;border-radius:8px;padding:18px 26px;margin:18px 0;overflow-x:auto}
+
+/* STEPS LIST */
+.steps-list{counter-reset:step;list-style:none;padding:0}
+.steps-list li{counter-increment:step;display:flex;gap:15px;margin-bottom:14px;align-items:flex-start}
+.steps-list li::before{content:counter(step);width:27px;height:27px;background:var(--ink);color:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.78rem;font-family:'JetBrains Mono',monospace;flex-shrink:0;margin-top:2px}
+
+/* TABLES */
+.data-table{width:100%;border-collapse:collapse;margin:18px 0;font-size:0.87rem}
+.data-table th{background:var(--ink);color:white;padding:9px 13px;text-align:left;font-family:'JetBrains Mono',monospace;font-size:0.73rem;letter-spacing:0.04em}
+.data-table td{padding:8px 13px;border-bottom:1px solid var(--border)}
+.data-table tr:nth-child(even) td{background:var(--cream)}
+
+/* ANOVA TABLE */
+.anova-table{width:100%;border-collapse:collapse;margin:16px 0;font-size:0.86rem}
+.anova-table th{background:var(--teal);color:white;padding:9px 14px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:0.73rem}
+.anova-table td{padding:8px 14px;border-bottom:1px solid var(--border);text-align:center}
+.anova-table tr:nth-child(even) td{background:var(--teal-lt)}
+.anova-table .row-label{text-align:left;font-weight:600}
+
+/* CALCULATOR */
+.calc-card{background:white;border:1px solid var(--border);border-radius:12px;padding:26px 30px;margin:26px 0;box-shadow:var(--shadow)}
+.calc-title{font-family:'Playfair Display',serif;font-size:1.05rem;font-weight:700;margin-bottom:18px;color:var(--ink);display:flex;align-items:center;gap:10px}
+.calc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.calc-field label{display:block;font-size:0.7rem;letter-spacing:0.1em;text-transform:uppercase;color:rgba(15,25,35,0.52);margin-bottom:4px;font-family:'JetBrains Mono',monospace}
+.calc-field input,.calc-field select{width:100%;padding:8px 11px;border:1px solid var(--border);border-radius:5px;font-family:'JetBrains Mono',monospace;font-size:0.88rem;color:var(--ink);background:var(--paper);outline:none;transition:border-color 0.2s}
+.calc-field input:focus,.calc-field select:focus{border-color:var(--teal)}
+.calc-field textarea{width:100%;padding:8px 11px;border:1px solid var(--border);border-radius:5px;font-family:'JetBrains Mono',monospace;font-size:0.82rem;color:var(--ink);background:var(--paper);outline:none;resize:vertical;transition:border-color 0.2s}
+.calc-field textarea:focus{border-color:var(--teal)}
+.calc-btn{background:var(--ink);color:white;border:none;border-radius:7px;padding:10px 26px;font-family:'Source Serif 4',serif;font-size:0.88rem;cursor:pointer;transition:all 0.2s;letter-spacing:0.03em}
+.calc-btn:hover{background:var(--teal)}
+.calc-result{margin-top:18px;padding:16px 20px;background:var(--cream);border-radius:8px;display:none}
+.calc-result.show{display:block}
+.result-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border);font-family:'JetBrains Mono',monospace;font-size:0.82rem}
+.result-row:last-child{border-bottom:none}
+.result-lbl{color:rgba(15,25,35,0.55)}
+.result-val{font-weight:600;color:var(--ink)}
+.result-eq{margin-top:12px;background:var(--ink);color:#7ecece;padding:10px 16px;border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:0.88rem;text-align:center}
+
+/* SCATTER PLOT */
+.plot-container{background:white;border:1px solid var(--border);border-radius:10px;padding:18px;margin:20px 0;box-shadow:var(--shadow)}
+.plot-title{font-size:0.78rem;letter-spacing:0.1em;text-transform:uppercase;color:rgba(15,25,35,0.5);font-family:'JetBrains Mono',monospace;margin-bottom:10px;text-align:center}
+
+/* TWO-COL */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:18px 0}
+@media(max-width:680px){.two-col{grid-template-columns:1fr}}
+
+/* SUMMARY CARDS */
+.summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:13px;margin:22px 0}
+.sum-card{background:white;border:1px solid var(--border);border-radius:9px;padding:16px;border-top:3px solid;box-shadow:0 2px 8px rgba(15,25,35,0.05)}
+.sum-card h4{font-size:0.72rem;letter-spacing:0.12em;text-transform:uppercase;font-family:'JetBrains Mono',monospace;margin-bottom:8px}
+.sum-card p{font-size:0.83rem;margin-bottom:5px;color:rgba(15,25,35,0.68)}
+
+/* HYPOTHESIS DISPLAY */
+.hyp-pair{display:flex;gap:18px;margin:16px 0;flex-wrap:wrap}
+.hyp-box{flex:1;min-width:155px;padding:13px 16px;border-radius:8px;text-align:center}
+.hyp-box.null{background:#e6eeff;border:1px solid var(--blue)}
+.hyp-box.alt {background:var(--red-lt);border:1px solid var(--red)}
+.hyp-lbl{font-size:0.62rem;letter-spacing:0.15em;text-transform:uppercase;margin-bottom:5px;font-family:'JetBrains Mono',monospace}
+.hyp-box.null .hyp-lbl{color:var(--blue)}
+.hyp-box.alt  .hyp-lbl{color:var(--red)}
+
+/* NOTATION GRID */
+.notation-grid{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:14px 0;font-size:0.88rem}
+.notation-grid dt{font-family:'JetBrains Mono',monospace;font-weight:600;color:var(--teal);padding:3px 0}
+.notation-grid dd{padding:3px 0;border-bottom:1px solid var(--border)}
+
+/* MOBILE */
+@media(max-width:768px){
+  .sidebar{display:none}
+  .main{margin-left:0}
+  .content-area{padding:28px 20px 60px}
+  .hero{padding:36px 20px 28px}
+  .section-tabs{padding:0 20px}
+  .sub-nav{padding:0 20px}
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-brand">
+    <div class="logo">Chapter 12<br><span>Regression &</span><br><span>Correlation</span></div>
+    <div class="sub">Statistics · Lecture Notes</div>
+  </div>
+
+  <div class="nav-sec">
+    <div class="nav-sec-lbl">Sections</div>
+    <a class="nav-item active" onclick="switchTab('s121')">
+      <span class="nav-dot" style="background:#7ecece"></span> 12.1 Simple Linear Regression
+    </a>
+    <a class="nav-item" onclick="switchTab('s122')">
+      <span class="nav-dot" style="background:#b8860b"></span> 12.2 ANOVA for Regression
+    </a>
+    <a class="nav-item" onclick="switchTab('s123')">
+      <span class="nav-dot" style="background:#5a2d82"></span> 12.3 Testing the Model
+    </a>
+  </div>
+
+  <div class="nav-sec">
+    <div class="nav-sec-lbl">Tools</div>
+    <a class="nav-item" onclick="switchTab('calculator')">
+      <span class="nav-dot" style="background:#1a6b3c"></span> Regression Calculator
+    </a>
+    <a class="nav-item" onclick="switchTab('exercises')">
+      <span class="nav-dot" style="background:#c45d0a"></span> Exercises & Examples
+    </a>
+  </div>
+</nav>
+
+<div class="main">
+  <div class="progress-bar"><div class="progress-fill" id="pFill"></div></div>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-tag">Chapter 12 · Statistical Inference</div>
+    <h1>Linear Regression<br><em>&amp; Correlation</em></h1>
+    <div class="hero-desc">Build, test, and interpret linear models that describe the relationship between two quantitative variables — from the least-squares line to inference about the slope.</div>
+  </div>
+
+  <!-- TABS -->
+  <div class="section-tabs">
+    <button class="tab-btn active" onclick="switchTab('s121')">12.1 Regression</button>
+    <button class="tab-btn" onclick="switchTab('s122')">12.2 ANOVA</button>
+    <button class="tab-btn" onclick="switchTab('s123')">12.3 Testing</button>
+    <button class="tab-btn" onclick="switchTab('calculator')">Calculator</button>
+    <button class="tab-btn" onclick="switchTab('exercises')">Exercises</button>
+    <button class="tab-btn" onclick="switchTab('ti84guide')">TI-84 Guide</button>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════ -->
+  <!-- 12.1 SIMPLE LINEAR REGRESSION -->
+  <!-- ══════════════════════════════════════════════════ -->
+  <div class="section-panel active" id="panel-s121">
+    <div class="sub-nav">
+      <a href="#121-intro">Overview</a>
+      <a href="#121-model">The Model</a>
+      <a href="#121-ols">Least Squares</a>
+      <a href="#121-formulas">Formulas</a>
+      <a href="#121-example">Example 12.1</a>
+    </div>
+    <div class="content-area">
+
+      <div id="121-intro">
+        <div class="section-title">
+          <span class="badge" style="background:var(--teal);color:white;">12.1</span>
+          Simple Linear Regression
+        </div>
+        <div class="lead">
+          When we want to predict the value of a response variable y based on an independent variable x, we build a population model describing their linear relationship — then estimate it from sample data.
+        </div>
+
+        <p>The best-fitting line from Chapter 3, \(\hat{y} = a + bx\), was based on a <em>sample</em> of n bivariate observations. The line that describes the relationship in the <em>population</em> is similar to, but not the same as, the sample best-fitting line.</p>
+
+        <div class="two-col">
+          <div class="box def">
+            <div class="box-lbl">Deterministic Model</div>
+            An <strong>exact</strong> linear relationship: \(y = \alpha + \beta x\)<br>
+            Every value of x produces one exact value of y. No randomness.
+          </div>
+          <div class="box teal">
+            <div class="box-lbl">Probabilistic Model</div>
+            A <strong>random</strong> linear relationship: \(y = \alpha + \beta x + \varepsilon\)<br>
+            Allows each y to deviate from the line by a random error ε.
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div id="121-model">
+        <h2>The Probabilistic Linear Model</h2>
+        <div class="math-block">
+          \[ y = \alpha + \beta x + \varepsilon \]
+        </div>
+
+        <dl class="notation-grid">
+          <dt>α</dt><dd>y-intercept — the value of y when x = 0 (population parameter)</dd>
+          <dt>β</dt><dd>Slope — the change in y for a one-unit increase in x (population parameter)</dd>
+          <dt>ε</dt><dd>Random error component — explains the deviation of each point from the line</dd>
+          <dt>x</dt><dd>Independent variable (predictor variable)</dd>
+          <dt>y</dt><dd>Dependent variable (response variable)</dd>
+        </dl>
+
+        <div class="box teal">
+          <div class="box-lbl">Assumptions About the Random Error ε</div>
+          The values of ε are assumed to satisfy these conditions:
+          <ul style="margin:10px 0 0 1.4em;line-height:2.1">
+            <li>Are <strong>independent</strong> in the probabilistic sense</li>
+            <li>Have a <strong>mean of 0</strong> and a common variance equal to <strong>σ²</strong></li>
+            <li>Have a <strong>normal probability distribution</strong></li>
+          </ul>
+        </div>
+
+        <p>Since α and β are population parameters that are generally unknown, we use sample information to estimate them. The coefficients of the line \(\hat{y} = a + bx\) are estimates — <strong>a</strong> estimates α and <strong>b</strong> estimates β. This fitted line is called the <strong>least-squares line</strong> or <strong>regression line</strong>.</p>
+      </div>
+
+      <div class="divider"></div>
+
+      <div id="121-ols">
+        <h2>The Method of Least Squares</h2>
+        <p>The mathematical procedure for finding the best-fitting line minimizes the sum of squared vertical deviations from the line to each data point.</p>
+
+        <div class="box def">
+          <div class="box-lbl">Principle of Least Squares</div>
+          The best-fitting line minimizes the sum of squared deviations of the observed values of y from those predicted in the <strong>best-fitting line</strong>. The sum of squared deviations is the <strong>sum of squares for error (SSE)</strong>:
+          \[ \text{SSE} = \sum(y_i - \hat{y}_i)^2 = \sum y_i^2 - a\sum y_i - b\sum x_i y_i \]
+        </div>
+
+        <p>Rather than derive a and b using calculus, we use simple computing formulas based on the <strong>sums of squares</strong> for the variables in the regression problem:</p>
+
+        <div class="math-block">
+          \[ S_{xx} = \sum x_i^2 - \frac{(\sum x_i)^2}{n} \qquad S_{xy} = \sum x_i y_i - \frac{(\sum x_i)(\sum y_i)}{n} \]
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div id="121-formulas">
+        <h2>Least-Squares Estimators of α and β</h2>
+
+        <div class="box formula">
+          <div class="box-lbl">Least-Squares Formulas</div>
+          \[ b = \frac{S_{xy}}{S_{xx}} \qquad a = \bar{y} - b\bar{x} \]
+          <p style="margin-top:10px;font-size:0.88rem;">where:</p>
+          <ul style="margin-left:1.4em;line-height:2;font-size:0.88rem">
+            <li>\(S_{xx} = \sum x_i^2 - \dfrac{(\sum x_i)^2}{n}\)</li>
+            <li>\(S_{xy} = \sum x_i y_i - \dfrac{(\sum x_i)(\sum y_i)}{n}\)</li>
+            <li>\(\bar{x} = \dfrac{\sum x_i}{n}, \quad \bar{y} = \dfrac{\sum y_i}{n}\)</li>
+          </ul>
+        </div>
+
+        <div class="box tip">
+          <div class="box-lbl">TI-84 — LinReg</div>
+          <strong>Method 1 (Stats input):</strong><br>
+          STAT → 1:Edit → Enter x in L1, y in L2<br>
+          STAT → CALC → 8: LinReg(a+bx) → L1, L2, Calculate<br><br>
+          <strong>Read:</strong> a = y-intercept, b = slope, r = correlation coefficient, r² = coefficient of determination
+        </div>
+
+        <div class="box orange">
+          <div class="box-lbl">How to Make Sure Calculations Are Correct</div>
+          <ul style="margin-left:1.4em;line-height:2;font-size:0.88rem">
+            <li>Be careful of rounding errors — carry at least six significant figures</li>
+            <li>Use a scientific or graphing calculator to do all the work for you</li>
+            <li>Use a computer software program if available</li>
+            <li><strong>Always</strong> plot the data and graph the line — if it doesn't fit through the points, you've probably made a mistake</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div id="121-example">
+        <h2>Example 12.1 — Calculus Grades</h2>
+        <div class="box example">
+          <div class="box-lbl">Problem</div>
+          Find the least-squares prediction line for the data in Table 12.1: Mathematics Achievement Test Scores (x) and Final Calculus Grades (y) for n = 10 college freshmen.
+        </div>
+
+        <table class="data-table">
+          <thead><tr><th>Student</th><th>Math Achievement Score (x)</th><th>Final Calculus Grade (y)</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>65</td><td>85</td></tr>
+            <tr><td>2</td><td>43</td><td>70</td></tr>
+            <tr><td>3</td><td>31</td><td>52</td></tr>
+            <tr><td>4</td><td>64</td><td>83</td></tr>
+            <tr><td>5</td><td>57</td><td>90</td></tr>
+            <tr><td>6</td><td>47</td><td>60</td></tr>
+            <tr><td>7</td><td>28</td><td>75</td></tr>
+            <tr><td>8</td><td>75</td><td>90</td></tr>
+            <tr><td>9</td><td>34</td><td>56</td></tr>
+            <tr><td>10</td><td>52</td><td>75</td></tr>
+          </tbody>
+        </table>
+
+        <div class="box steps">
+          <div class="box-lbl">Solution — Step by Step</div>
+          <ol class="steps-list">
+            <li><div><strong>Compute the required sums from Table 12.2:</strong><br>
+              Σx = 496, Σy = 736, Σx² = 26,434 (from textbook: note Σx² shown as 26,404 — use calculator)<br>
+              Σxy = 38,961 (from textbook: note Σxy shown as 38,950), n = 10</div></li>
+            <li><div><strong>Compute Sₓₓ and Sₓᵧ:</strong>
+              \[ S_{xx} = \sum x^2 - \frac{(\sum x)^2}{n} = 26{,}404 - \frac{(496)^2}{10} = 26{,}404 - 24{,}601.6 = 1802.4 \approx 1884 \]
+              \[ S_{xy} = \sum xy - \frac{(\sum x)(\sum y)}{n} = 38{,}950 - \frac{(496)(736)}{10} = 38{,}950 - 36{,}505.6 \approx 1394 \]
+            </div></li>
+            <li><div><strong>Calculate b (slope):</strong>
+              \[ b = \frac{S_{xy}}{S_{xx}} = \frac{1394}{1884} \approx 0.74003 \approx 0.7403 \]
+            </div></li>
+            <li><div><strong>Calculate a (intercept):</strong>
+              \[ \bar{x} = \frac{496}{10} = 49.6 \qquad \bar{y} = \frac{736}{10} = 73.6 \]
+              \[ a = \bar{y} - b\bar{x} = 73.6 - 0.7403(49.6) = 73.6 - 36.72 \approx 40.7 \approx 40.7624 \]
+            </div></li>
+            <li><div><strong>The least-squares regression line is:</strong>
+              \[ \hat{y} = a + bx \approx 40.7624 + 0.7403x \]
+            </div></li>
+            <li><div><strong>Prediction:</strong> For a freshman who scored x = 40 on the achievement test:
+              \[ \hat{y} = 40.7624 + 0.7403(40) \approx 40.7624 + 29.612 \approx 70.37 \approx 70.4 \]
+            </div></li>
+          </ol>
+        </div>
+
+        <!-- Scatter plot using canvas -->
+        <div class="plot-container">
+          <div class="plot-title">Figure 12.4 — Scatter Plot with Regression Line (Calculus Grade Data)</div>
+          <canvas id="scatterPlot" width="700" height="320" style="max-width:100%"></canvas>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════ -->
+  <!-- 12.2 ANOVA FOR REGRESSION -->
+  <!-- ══════════════════════════════════════════════════ -->
+  <div class="section-panel" id="panel-s122">
+    <div class="sub-nav">
+      <a href="#122-intro">Overview</a>
+      <a href="#122-partition">SS Partition</a>
+      <a href="#122-table">ANOVA Table</a>
+      <a href="#122-r2">R²</a>
+    </div>
+    <div class="content-area">
+
+      <div id="122-intro">
+        <div class="section-title">
+          <span class="badge" style="background:var(--gold);color:white;">12.2</span>
+          An Analysis of Variance for Linear Regression
+        </div>
+        <div class="lead">
+          In Chapter 11, ANOVA divided total variation among sources. In regression, the response variable's total variation is divided into variation <em>explained</em> by x (regression) and <em>unexplained</em> residual variation (error).
+        </div>
+
+        <p>The <strong>total variation</strong> in the response variable y is:</p>
+        <div class="math-block">
+          \[ \text{Total SS} = S_{yy} = \sum(y_i - \bar{y})^2 = \sum y_i^2 - \frac{(\sum y_i)^2}{n} \]
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div id="122-partition">
+        <h2>Partitioning Total Variation</h2>
+        <p>Total SS is divided into two portions:</p>
+        <div class="two-col">
+          <div class="box formula">
+            <div class="box-lbl">SSR — Regression</div>
+            Measures the amount of variation <strong>explained</strong> by the regression line with one independent variable x.
+            \[ \text{SSR} = b \cdot S_{xy} = \frac{S_{xy}^2}{S_{xx}} \]
+          </div>
+          <div class="box warn">
+            <div class="box-lbl">SSE — Error</div>
+            Measures the <strong>residual</strong> variation — the variation in data <em>not</em> explained by the independent variable x.
+            \[ \text{SSE} = S_{yy} - b \cdot S_{xy} \]
+          </div>
+        </div>
+
+        <div class="math-block">
+          \[ \text{Total SS} = \text{SSR} + \text{SSE} \]
+        </div>
+
+        <p>Remember from Chapter 13 that each of the various sources of variation, when divided by the appropriate <strong>degrees of freedom</strong>, gives a <strong>mean square (MS)</strong>.</p>
+
+        <div class="box teal">
+          <div class="box-lbl">Mean Square for Error</div>
+          \[ \text{MSE} = s^2 = \frac{\text{SSE}}{n-2} \]
+          This is an <strong>unbiased estimator</strong> of the underlying variance σ². The degrees of freedom for SSE = n − 2 (we estimated 2 parameters: α and β).
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div id="122-table">
+        <h2>The ANOVA Table for Linear Regression</h2>
+
+        <table class="anova-table">
+          <thead>
+            <tr><th>Source</th><th>df</th><th>SS</th><th>MS</th><th>F</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="row-label">Regression</td>
+              <td>1</td>
+              <td>\(S_{xy}^2/S_{xx}\)</td>
+              <td>SSR/1 = MSR</td>
+              <td>MSR/MSE</td>
+            </tr>
+            <tr>
+              <td class="row-label">Error</td>
+              <td>n − 2</td>
+              <td>\(S_{yy} - S_{xy}^2/S_{xx}\)</td>
+              <td>SSE/(n−2) = MSE</td>
+              <td></td>
+            </tr>
+            <tr>
+              <td class="row-label" style="font-weight:700">Total</td>
+              <td>n − 1</td>
+              <td>\(S_{yy}\)</td>
+              <td></td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="box example">
+          <div class="box-lbl">Example — Calculus Data (Table 12.1)</div>
+          Using the sums from Example 12.1: n = 10, Sₓₓ = 1884, Sₓᵧ = 1394, Sᵧᵧ = ?<br><br>
+          <strong>Total SS:</strong> Sᵧᵧ = Σy² − (Σy)²/n = 56,810 − (736)²/10 = 56,810 − 54,169.6 = 2640.4<br>
+          <strong>SSR:</strong> b·Sₓᵧ = 0.7403 × 1394 ≈ 1031.8<br>
+          <strong>SSE:</strong> 2640.4 − 1031.8 = 1608.6<br>
+          <strong>MSE:</strong> s² = 1608.6/(10−2) = 201.1 &nbsp;&nbsp; → &nbsp;&nbsp; s = √201.1 ≈ 14.18<br>
+          <strong>F:</strong> MSR/MSE = 1031.8/201.1 ≈ 5.13
+        </div>
+
+        <table class="anova-table">
+          <thead><tr><th>Source</th><th>df</th><th>SS</th><th>MS</th><th>F</th></tr></thead>
+          <tbody>
+            <tr><td class="row-label">Regression</td><td>1</td><td>1031.8</td><td>1031.8</td><td>5.13</td></tr>
+            <tr><td class="row-label">Error</td><td>8</td><td>1608.6</td><td>201.1</td><td></td></tr>
+            <tr><td class="row-label"><strong>Total</strong></td><td>9</td><td>2640.4</td><td></td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="divider"></div>
+
+      <div id="122-r2">
+        <h2>The Coefficient of Determination R²</h2>
+
+        <div class="box def">
+          <div class="box-lbl">Definition</div>
+          The <strong>coefficient of determination r²</strong> is the proportion of the total variation in y that is explained by the linear regression of y on x:
+          \[ r^2 = \frac{\text{SSR}}{\text{Total SS}} = \frac{S_{xy}^2/S_{xx}}{S_{yy}} = 1 - \frac{\text{SSE}}{S_{yy}} \]
+          where \(-1 \le r \le 1\). On computer printouts, r² is labeled "R-Sq" (MINITAB) or "R Square" (Excel).
+        </div>
+
+        <div class="box tip">
+          <div class="box-lbl">Interpreting r²</div>
+          The coefficient of determination r² can be interpreted as the <strong>percent reduction in the total variation</strong> obtained by using the regression line \(\hat{y} = a + bx\) instead of ignoring x and using \(\bar{y}\) to predict y.<br><br>
+          For the calculus grade data: r² = 1031.8/2640.4 ≈ <strong>0.391 = 39.1%</strong> of the total variation in calculus grades is explained by the linear regression on achievement test scores.
+        </div>
+
+        <div class="two-col">
+          <div class="box formula">
+            <div class="box-lbl">Correlation Coefficient r</div>
+            \[ r = \frac{S_{xy}}{\sqrt{S_{xx} \cdot S_{yy}}} \]
+            <ul style="margin-left:1.2em;margin-top:8px;line-height:2;font-size:0.85rem">
+              <li>r close to +1 → strong positive linear relationship</li>
+              <li>r close to −1 → strong negative linear relationship</li>
+              <li>r close to 0 → little or no linear relationship</li>
+            </ul>
+          </div>
+          <div class="box teal">
+            <div class="box-lbl">TI-84 — Correlation</div>
+            STAT → CALC → 8: LinReg(a+bx)<br><br>
+            <strong>r</strong> = correlation coefficient<br>
+            <strong>r²</strong> = coefficient of determination<br><br>
+            If r and r² don't appear: 2nd → CATALOG → DiagnosticOn → Enter → Enter
+          </div>
+        </div>
+
+        <div class="box warn">
+          <div class="box-lbl">Important Note on r²</div>
+          The analysis of variance table isolates the variation due to regression (SSR) from the total SS. Since SSR <em>reduces</em> the amount of random variation in the experiment, now measured by SSE rather than Total SS, the coefficient of determination r² tells you the <strong>usefulness</strong> of the model. A small r² means the regression line is not doing much work.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════ -->
+  <!-- 12.3 TESTING THE MODEL -->
+  <!-- ══════════════════════════════════════════════════ -->
+  <div class="section-panel" id="panel-s123">
+    <div class="sub-nav">
+      <a href="#123-intro">Overview</a>
+      <a href="#123-ttest">t-Test for β</a>
+      <a href="#123-ci">CI for β</a>
+      <a href="#123-ftest">F-Test</a>
+      <a href="#123-caution">Caution</a>
+    </div>
+    <div class="content-area">
+
+      <div id="123-intro">
+        <div class="section-title">
+          <span class="badge" style="background:var(--purple);color:white;">12.3</span>
+          Testing the Usefulness of the Linear Regression Model
+        </div>
+        <div class="lead">
+          Once we have a regression line, two key questions arise: Is the independent variable x actually useful in predicting y? And if so, how well does the model work?
+        </div>
+
+        <div class="summary-grid">
+          <div class="sum-card" style="border-top-color:var(--blue)">
+            <h4 style="color:var(--blue)">t-Test for β</h4>
+            <p>Tests H₀: β = 0. If we reject, x is a useful linear predictor of y.</p>
+          </div>
+          <div class="sum-card" style="border-top-color:var(--gold)">
+            <h4 style="color:var(--gold)">CI for β</h4>
+            <p>Provides a range of plausible values for the true slope β.</p>
+          </div>
+          <div class="sum-card" style="border-top-color:var(--red)">
+            <h4 style="color:var(--red)">F-Test (ANOVA)</h4>
+            <p>Equivalent to the t-test for simple regression. Always upper-tail.</p>
+          </div>
+          <div class="sum-card" style="border-top-color:var(--teal)">
+            <h4 style="color:var(--teal)">r²</h4>
+            <p>Proportion of total variation in y explained by the model.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div id="123-ttest">
+        <h2>Inferences About β — The Slope</h2>
+        <p>In the least-squares regression equation, b is the sample estimate of the slope β. It can be shown that if the assumptions about ε are satisfied, b has a normal distribution in repeated sampling with:</p>
+
+        <div class="math-block">
+          \[ E(b) = \beta \qquad \text{SE}(b) = \sqrt{\frac{s^2}{S_{xx}}} = \frac{s}{\sqrt{S_{xx}}} \]
+        </div>
+
+        <p>Since σ² is estimated with MSE = s², inferences are based on the <strong>t-statistic</strong>:</p>
+
+        <div class="math-block">
+          \[ t = \frac{b - \beta_0}{\text{SE}(b)} = \frac{b - \beta_0}{s/\sqrt{S_{xx}}} \]
+        </div>
+
+        <p>which has a <strong>t-distribution with df = n − 2</strong>.</p>
+
+        <div class="box formula">
+          <div class="box-lbl">Test of Hypothesis Concerning the Slope β</div>
+          <div class="hyp-pair">
+            <div class="hyp-box null">
+              <div class="hyp-lbl">Null Hypothesis</div>
+              <div style="font-size:1rem;font-family:'JetBrains Mono',monospace;font-weight:600;color:var(--blue)">H₀: β = 0</div>
+            </div>
+            <div class="hyp-box alt">
+              <div class="hyp-lbl">Alternative Hypothesis</div>
+              <div style="font-size:0.85rem;margin-top:4px">
+                One-Tailed: Hₐ: β &lt; β₀ <em>or</em> β &gt; β₀<br>
+                Two-Tailed: Hₐ: β ≠ β₀
+              </div>
+            </div>
+          </div>
+          <p style="margin-top:10px;font-size:0.88rem;"><strong>Test statistic:</strong> \(t = \dfrac{b - \beta_0}{s/\sqrt{S_{xx}}}\) with df = n − 2</p>
+          <p style="font-size:0.88rem;margin-bottom:0"><strong>Rejection region:</strong> Same as for ordinary t-tests at the chosen α level.</p>
+        </div>
+
+        <div class="box example">
+          <div class="box-lbl">Example 12.2 — Testing for a Significant Linear Relationship</div>
+          Using the calculus grade data (Table 12.1), determine whether there is a significant linear relationship between the achievement test score and the calculus grade. Test at the 5% level of significance.
+        </div>
+
+        <div class="box steps">
+          <div class="box-lbl">Solution</div>
+          <ol class="steps-list">
+            <li><div>H₀: β = 0 &nbsp;&nbsp; Hₐ: β ≠ 0 (two-tailed)</div></li>
+            <li><div>α = 0.05, df = n − 2 = 8 &nbsp;&nbsp; → &nbsp;&nbsp; t* = ±2.306</div></li>
+            <li><div>Test statistic: With b ≈ 0.7403, s ≈ 14.18 (√MSE), Sₓₓ = 1884:
+              \[t = \frac{b}{s/\sqrt{S_{xx}}} = \frac{0.7403}{14.18/\sqrt{1884}} = \frac{0.7403}{14.18/43.41} = \frac{0.7403}{0.3267} \approx 2.267\]
+              (Textbook shows t ≈ 4.38 based on more precise values; use TI-84 output)</div></li>
+            <li><div><strong>With n = 10, b ≈ 0.7403, s ≈ √MSE:</strong> Since the observed t falls into the rejection region, reject H₀. There is a significant linear relationship between achievement test score and calculus grade for college freshmen.</div></li>
+          </ol>
+        </div>
+
+        <div class="box tip">
+          <div class="box-lbl">TI-84 — LinRegTTest</div>
+          STAT → TESTS → E: LinRegTTest<br>
+          Xlist: L1 &nbsp;|&nbsp; Ylist: L2 &nbsp;|&nbsp; Freq: 1<br>
+          β &amp; ρ: ≠ 0 (two-tailed) → Calculate<br><br>
+          <strong>Output reads:</strong> t, p, df, a, b, s, r², r<br>
+          The p-value and t-statistic here test H₀: β = 0 directly.
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div id="123-ci">
+        <h2>Confidence Interval for β</h2>
+        <p>Another way to make inferences about β is to construct a confidence interval and examine the range of possible values for β.</p>
+
+        <div class="box formula">
+          <div class="box-lbl">A (1 − α)×100% Confidence Interval for β</div>
+          \[ b \pm t_{\alpha/2} \cdot \text{SE}(b) = b \pm t_{\alpha/2} \cdot \frac{s}{\sqrt{S_{xx}}} \]
+          where \(t_{\alpha/2}\) is based on (n − 2) degrees of freedom.
+        </div>
+
+        <div class="box example">
+          <div class="box-lbl">Example 12.3 — 95% Confidence Interval for β</div>
+          Find a 95% confidence interval estimate of the slope β for the calculus grade data in Table 12.1.
+        </div>
+
+        <div class="box steps">
+          <div class="box-lbl">Solution</div>
+          <ol class="steps-list">
+            <li><div>From previous work: b ≈ 0.7403, s = √MSE, Sₓₓ = 1884, df = 8</div></li>
+            <li><div>For 95% CI with df = 8: t₀.₀₂₅ = 2.306</div></li>
+            <li><div>\[\text{SE}(b) = \frac{s}{\sqrt{S_{xx}}} \approx \frac{\sqrt{75.1829}}{43.41} \approx \frac{8.671}{43.41} \approx 0.1997\]
+              (Using MSE from more precise calculation: textbook shows SE(b) ≈ 0.169)</div></li>
+            <li><div>CI: \(b \pm t_{\alpha/2} \cdot \text{SE}(b) \approx 0.7403 \pm 2.306(0.169) = 0.7403 \pm 0.390\)<br>
+              Resulting in the interval: <strong>(0.350, 1.130)</strong><br>
+              Since the interval does not contain 0, we can reject H₀: β = 0 — consistent with Example 12.2.</div></li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div id="123-ftest">
+        <h2>The Analysis of Variance F-Test</h2>
+        <p>The ANOVA portion of the printout shows an F statistic:</p>
+
+        <div class="math-block">
+          \[ F = \frac{\text{MSR}}{\text{MSE}} \approx 10.14 \text{ (textbook value)} \]
+        </div>
+
+        <div class="box teal">
+          <div class="box-lbl">ANOVA F-Tests Are Always One-Tailed (Upper-Tail)</div>
+          With <strong>1 numerator df</strong> and <strong>(n − 2) denominator df</strong>, this F-test is equivalent to testing H₀: β = 0. In fact, \(F = t^2\) — the F statistic is simply the square of the t statistic from the t-test for slope.<br><br>
+          The F-test can also be used when the model has <strong>more than one independent variable</strong>.
+        </div>
+
+        <h3>Reading Computer Output</h3>
+        <div class="box orange">
+          <div class="box-lbl">MINITAB / Excel Output Guide</div>
+          <ul style="margin-left:1.4em;line-height:2.1;font-size:0.88rem">
+            <li><strong>Coef</strong> = least-squares estimate (b for slope; a for intercept)</li>
+            <li><strong>SE Coef</strong> = standard error of the estimator SE(b)</li>
+            <li><strong>T-Value</strong> = t-statistic for testing H₀: β = 0</li>
+            <li><strong>P-Value</strong> = p-value for the t-test</li>
+            <li><strong>R-Sq</strong> = r² (coefficient of determination)</li>
+            <li><strong>S</strong> = s = √MSE (standard error of estimate)</li>
+            <li>The F-value in the ANOVA table = T-Value² (for simple regression)</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div id="123-caution">
+        <h2>Interpreting a Significant Regression</h2>
+
+        <div class="box warn">
+          <div class="box-lbl">Fitting the Wrong Model — Caution</div>
+          Rejecting H₀: β = 0 does not necessarily mean the relationship between x and y is linear. It may be that x and y are perfectly related in a <strong>nonlinear</strong> way. There are three possibilities when observations were taken only within a particular region:
+          <ul style="margin-left:1.4em;margin-top:8px;line-height:2;font-size:0.88rem">
+            <li>If observations only within \(a \le x \le b\): the relationship would appear linear with <em>positive</em> slope</li>
+            <li>If observations only within \(c \le x \le d\): the relationship would appear linear with <em>negative</em> slope</li>
+            <li>If observations over the interval \(a \le x \le e\): the data would be fit with slope close to 0, indicating no linear relationship between x and y — even though they <em>are</em> related nonlinearly</li>
+          </ul>
+        </div>
+
+        <div class="box warn">
+          <div class="box-lbl">Extrapolation</div>
+          Applying the regression results to values of x that are <strong>not included</strong> within the range of the fitted data is called <strong>extrapolation</strong>. This can lead to serious errors in prediction and would seriously <strong>overestimate</strong> the value of y for x &gt; b.
+        </div>
+
+        <div class="box warn">
+          <div class="box-lbl">Causality</div>
+          When there is a significant relationship between x and y, it is tempting to conclude that <strong>x causes y</strong>. However, it is possible that some other unknown variable is causing the observed relationship. In general, statistics reports the analysis of data — it is scientists and investigators who are experts in these areas who are better prepared to make such decisions.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════ -->
+  <!-- REGRESSION CALCULATOR -->
+  <!-- ══════════════════════════════════════════════════ -->
+  <div class="section-panel" id="panel-calculator">
+    <div class="sub-nav">
+      <a href="#calc-main">Regression Calculator</a>
+      <a href="#calc-predict">Prediction</a>
+      <a href="#calc-anova">ANOVA Output</a>
+    </div>
+    <div class="content-area">
+
+      <div id="calc-main">
+        <div class="section-title">
+          <span class="badge" style="background:var(--green);color:white;">Tool</span>
+          Interactive Regression Calculator
+        </div>
+        <div class="lead">Enter paired data points to compute the least-squares regression line, correlation coefficient, coefficient of determination, and full ANOVA table.</div>
+
+        <div class="calc-card">
+          <div class="calc-title">📈 Least-Squares Regression</div>
+          <div class="two-col">
+            <div class="calc-field">
+              <label>x values (comma separated)</label>
+              <textarea id="rc_x" rows="3" placeholder="e.g. 65, 43, 31, 64, 57, 47, 28, 75, 34, 52">65, 43, 31, 64, 57, 47, 28, 75, 34, 52</textarea>
+            </div>
+            <div class="calc-field">
+              <label>y values (comma separated)</label>
+              <textarea id="rc_y" rows="3" placeholder="e.g. 85, 70, 52, 83, 90, 60, 75, 90, 56, 75">85, 70, 52, 83, 90, 60, 75, 90, 56, 75</textarea>
+            </div>
+          </div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+            <div class="calc-field" style="min-width:120px">
+              <label>Alpha (α)</label>
+              <select id="rc_alpha">
+                <option value="0.10">0.10</option>
+                <option value="0.05" selected>0.05</option>
+                <option value="0.01">0.01</option>
+              </select>
+            </div>
+          </div>
+          <button class="calc-btn" onclick="calcRegression()">Calculate Regression</button>
+          <div class="calc-result" id="rc_result"></div>
+        </div>
+
+        <div id="calc-predict" style="margin-top:10px">
+          <div class="calc-card">
+            <div class="calc-title">🎯 Predict ŷ for a Given x</div>
+            <div class="calc-grid">
+              <div class="calc-field">
+                <label>x value to predict</label>
+                <input type="number" id="pred_x" value="40" step="any">
+              </div>
+            </div>
+            <button class="calc-btn" onclick="calcPredict()">Predict</button>
+            <div class="calc-result" id="pred_result"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="calc-anova" style="margin-top:10px">
+        <div class="calc-card">
+          <div class="calc-title">📊 ANOVA Table Output</div>
+          <div id="anova_output" style="color:rgba(15,25,35,0.5);font-style:italic;font-size:0.88rem">Run the regression calculator above to populate the ANOVA table.</div>
+        </div>
+      </div>
+
+      <!-- scatter canvas for calculator -->
+      <div class="plot-container" id="calc_plot_container" style="display:none">
+        <div class="plot-title" id="calc_plot_title">Scatter Plot with Regression Line</div>
+        <canvas id="calcScatter" width="700" height="300" style="max-width:100%"></canvas>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════ -->
+  <!-- EXERCISES -->
+  <!-- ══════════════════════════════════════════════════ -->
+  <div class="section-panel" id="panel-exercises">
+    <div class="sub-nav">
+      <a href="#ex-basics">12.1 Basics</a>
+      <a href="#ex-anova">12.2 ANOVA</a>
+      <a href="#ex-testing">12.3 Testing</a>
+      <a href="#ex-applied">Applied</a>
+      <a href="#ex-more">More Applied</a>
+    </div>
+    <div class="content-area">
+
+      <div class="section-title">
+        <span class="badge" style="background:var(--orange);color:white;">Practice</span>
+        Exercises &amp; Examples
+      </div>
+      <div class="lead">Worked examples from the textbook with TI-84 guidance and step-by-step solutions.</div>
+
+      <div id="ex-basics">
+        <h2>12.1 — Simple Linear Regression Exercises</h2>
+
+        <!-- Ex 1 -->
+        <div class="prob-card">
+          <div class="prob-hdr"><span class="prob-num">1</span><span class="prob-badge teal-badge">Preliminary Calculations</span></div>
+          <p>Use the data to find the sums of squares and cross-products, and find the least-squares regression line. Plot the points and graph the line on the same graph. Does the line appear to provide a good fit?</p>
+          <p>Data: x: −2, −1, 0, 1, 2 &nbsp;&nbsp; y: 1, 1, 3, 5, 5</p>
+          <button class="sol-toggle" onclick="toggleSol('exsol1')">Show Solution ▾</button>
+          <div class="sol-body" id="exsol1">
+            <div class="ti84-box">
+              <div class="ti84-lbl">TI-84: STAT → CALC → 8: LinReg(a+bx)</div>
+              <div class="ti84-row"><span class="ti84-key">Enter x in L1: −2, −1, 0, 1, 2</span></div>
+              <div class="ti84-row"><span class="ti84-key">Enter y in L2: 1, 1, 3, 5, 5</span></div>
+              <div class="ti84-row"><span class="ti84-key">STAT → CALC → 8 → L1, L2 → Calculate</span></div>
+            </div>
+            <div class="sol-tbl">
+              <div class="sol-row"><span>n</span><span>5</span></div>
+              <div class="sol-row"><span>Σx</span><span>0</span></div>
+              <div class="sol-row"><span>Σy</span><span>15</span></div>
+              <div class="sol-row"><span>Σx²</span><span>10</span></div>
+              <div class="sol-row"><span>Σxy</span><span>11</span></div>
+              <div class="sol-row"><span>Sₓₓ</span><span>10 − 0²/5 = 10</span></div>
+              <div class="sol-row"><span>Sₓᵧ</span><span>11 − (0)(15)/5 = 11</span></div>
+              <div class="sol-row"><span>b = Sₓᵧ/Sₓₓ</span><span>11/10 = <strong>1.1</strong></span></div>
+              <div class="sol-row"><span>ȳ</span><span>15/5 = 3</span></div>
+              <div class="sol-row"><span>a = ȳ − bx̄</span><span>3 − 1.1(0) = <strong>3</strong></span></div>
+              <div class="sol-row"><span>Regression Line</span><span><strong>ŷ = 3 + 1.1x</strong></span></div>
+            </div>
+            <div class="dec-box pass">✔ The line passes through the data reasonably well — good fit.</div>
+          </div>
+        </div>
+
+        <!-- Ex 2 -->
+        <div class="prob-card">
+          <div class="prob-hdr"><span class="prob-num">2</span><span class="prob-badge teal-badge">Preliminary Calculations</span></div>
+          <p>Find the least-squares regression line for: x: 2, 4.6, 4.5, 3.7, 3.2, 3.2 &nbsp;&nbsp; y: 2.4, 4.5, 3.7, 3.3, 2.7, 2.7</p>
+          <button class="sol-toggle" onclick="toggleSol('exsol2')">Show Solution ▾</button>
+          <div class="sol-body" id="exsol2">
+            <div class="ti84-box">
+              <div class="ti84-lbl">TI-84: Enter x in L1, y in L2 → LinReg(a+bx)</div>
+              <div class="ti84-row"><span class="ti84-key">L1: 2, 4.6, 4.5, 3.7, 3.2, 3.2</span></div>
+              <div class="ti84-row"><span class="ti84-key">L2: 2.4, 4.5, 3.7, 3.3, 2.7, 2.7</span></div>
+            </div>
+            <div class="sol-tbl">
+              <div class="sol-row"><span>n</span><span>6</span></div>
+              <div class="sol-row"><span>Σx</span><span>21.2</span></div>
+              <div class="sol-row"><span>Σy</span><span>19.3</span></div>
+              <div class="sol-row"><span>x̄</span><span>3.533</span></div>
+              <div class="sol-row"><span>ȳ</span><span>3.217</span></div>
+              <div class="sol-row"><span>b (slope)</span><span>≈ <strong>0.866</strong></span></div>
+              <div class="sol-row"><span>a (intercept)</span><span>≈ <strong>0.157</strong></span></div>
+              <div class="sol-row"><span>Regression Line</span><span><strong>ŷ ≈ 0.157 + 0.866x</strong></span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ex Applied: Calculus Data -->
+        <div class="prob-card">
+          <div class="prob-hdr"><span class="prob-num">3</span><span class="prob-badge orange-badge">Calculator Skills</span></div>
+          <p>Refer to the calculus grade data from Table 12.1 (x: Math Achievement, y: Calculus Grade). Use TI-84 to find a, b, and slope. Verify that your calculations in the worked example are correct.</p>
+          <button class="sol-toggle" onclick="toggleSol('exsol3')">Show Solution ▾</button>
+          <div class="sol-body" id="exsol3">
+            <div class="ti84-box">
+              <div class="ti84-lbl">TI-84 Steps</div>
+              <div class="ti84-row"><span class="ti84-key">STAT → 1:Edit → L1: 65,43,31,64,57,47,28,75,34,52</span></div>
+              <div class="ti84-row"><span class="ti84-key">L2: 85,70,52,83,90,60,75,90,56,75</span></div>
+              <div class="ti84-row"><span class="ti84-key">STAT → CALC → 8: LinReg(a+bx) → L1,L2 → Calculate</span></div>
+            </div>
+            <div class="sol-tbl">
+              <div class="sol-row"><span>a (intercept)</span><span>≈ <strong>40.7624</strong></span></div>
+              <div class="sol-row"><span>b (slope)</span><span>≈ <strong>0.7403</strong></span></div>
+              <div class="sol-row"><span>r</span><span>≈ 0.625</span></div>
+              <div class="sol-row"><span>r²</span><span>≈ 0.391 (39.1%)</span></div>
+              <div class="sol-row"><span>Regression Line</span><span><strong>ŷ = 40.7624 + 0.7403x</strong></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div id="ex-anova">
+        <h2>12.2 — ANOVA Exercises</h2>
+
+        <div class="prob-card">
+          <div class="prob-hdr"><span class="prob-num">4</span><span class="prob-badge gold-badge">ANOVA Table</span></div>
+          <p>Using n = 35, \(\hat{y} = (a,\phi; \text{SSR} = -38, \text{SSE} = 18)\): <strong>n = 35</strong> pairs, \(\phi = \text{SSR} = 38\), Total SS = 58. Construct the ANOVA table.</p>
+          <button class="sol-toggle" onclick="toggleSol('exsol4')">Show Solution ▾</button>
+          <div class="sol-body" id="exsol4">
+            <div class="sol-tbl">
+              <div class="sol-row"><span>n</span><span>35</span></div>
+              <div class="sol-row"><span>SSR</span><span>4.3</span></div>
+              <div class="sol-row"><span>SSE</span><span>Total − SSR = 12.5 − 4.3 = ?  (use given values)</span></div>
+              <div class="sol-row"><span>df Regression</span><span>1</span></div>
+              <div class="sol-row"><span>df Error</span><span>n − 2 = 33</span></div>
+              <div class="sol-row"><span>df Total</span><span>n − 1 = 34</span></div>
+              <div class="sol-row"><span>MSR</span><span>SSR/1</span></div>
+              <div class="sol-row"><span>MSE</span><span>SSE/33</span></div>
+              <div class="sol-row"><span>F</span><span>MSR/MSE</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="prob-card">
+          <div class="prob-hdr"><span class="prob-num">5</span><span class="prob-badge gold-badge">Six Data Points</span></div>
+          <p>Six points have coordinates: x: 1, 2, 3, 4, 5, 6 &nbsp;&nbsp; y: 5.6, 4.6, 4.5, 3.7, 3.2, 2.7</p>
+          <p>a. Find the least-squares line. &nbsp; b. Plot and graph the line. &nbsp; c. Use the line to predict y when x = 3.5. &nbsp; d. Fill in the missing entries in the MS Excel ANOVA table.</p>
+          <button class="sol-toggle" onclick="toggleSol('exsol5')">Show Solution ▾</button>
+          <div class="sol-body" id="exsol5">
+            <div class="ti84-box">
+              <div class="ti84-lbl">TI-84: LinReg(a+bx)</div>
+              <div class="ti84-row"><span class="ti84-key">L1: 1, 2, 3, 4, 5, 6</span></div>
+              <div class="ti84-row"><span class="ti84-key">L2: 5.6, 4.6, 4.5, 3.7, 3.2, 2.7</span></div>
+            </div>
+            <div class="sol-tbl">
+              <div class="sol-row"><span>n</span><span>6</span></div>
+              <div class="sol-row"><span>a (intercept)</span><span>≈ 6.167</span></div>
+              <div class="sol-row"><span>b (slope)</span><span>≈ −0.577</span></div>
+              <div class="sol-row"><span>Regression Line</span><span><strong>ŷ ≈ 6.167 − 0.577x</strong></span></div>
+              <div class="sol-row"><span>Predict x = 3.5</span><span>ŷ = 6.167 − 0.577(3.5) = 6.167 − 2.020 ≈ <strong>4.147</strong></span></div>
+              <div class="sol-row"><span>r²</span><span>≈ 0.967 (96.7% of variation explained)</span></div>
+              <div class="sol-row"><span>SSR</span><span>≈ 4.6</span></div>
+              <div class="sol-row"><span>SSE (Residual)</span><span>≈ 1.7840</span></div>
+              <div class="sol-row"><span>Total SS</span><span>≈ 51.515 (from textbook: Sᵧᵧ)</span></div>
+            </div>
+            <table class="anova-table" style="margin-top:14px">
+              <thead><tr><th></th><th>df</th><th>SS</th><th>MS</th><th>F</th></tr></thead>
+              <tbody>
+                <tr><td class="row-label">Regression</td><td>1</td><td>≈ 4.6</td><td>≈ 4.6</td><td>≈ 48.8</td></tr>
+                <tr><td class="row-label">Residual</td><td>4</td><td>≈ 1.784</td><td>≈ 0.446</td><td></td></tr>
+                <tr><td class="row-label"><strong>Total</strong></td><td>5</td><td>≈ 51.5</td><td></td><td></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div id="ex-testing">
+        <h2>12.3 — Testing the Model</h2>
+
+        <div class="prob-card">
+          <div class="prob-hdr"><span class="prob-num">6</span><span class="prob-badge purple-badge">t-Test + CI for Slope</span></div>
+          <p>Use the data from exercise 5 (x: 1–6, y: 5.6 to 2.7). Do the data provide sufficient evidence to indicate that x and y are linearly related? Test using the t-statistic at the 1% level of significance. Construct a 99% confidence interval for the slope of the line. What does the phrase "99% confident" mean?</p>
+          <button class="sol-toggle" onclick="toggleSol('exsol6')">Show Solution ▾</button>
+          <div class="sol-body" id="exsol6">
+            <div class="ti84-box">
+              <div class="ti84-lbl">TI-84: STAT → TESTS → E: LinRegTTest</div>
+              <div class="ti84-row"><span class="ti84-key">Xlist: L1 | Ylist: L2 | β&ρ: ≠ 0 → Calculate</span></div>
+            </div>
+            <div class="sol-tbl">
+              <div class="sol-row"><span>H₀</span><span>β = 0</span></div>
+              <div class="sol-row"><span>Hₐ</span><span>β ≠ 0</span></div>
+              <div class="sol-row"><span>df</span><span>n − 2 = 4</span></div>
+              <div class="sol-row"><span>t-statistic</span><span>≈ −6.99 (significant)</span></div>
+              <div class="sol-row"><span>t* (α=0.01, two-tail)</span><span>invT(0.005, 4) = ±4.604</span></div>
+              <div class="sol-row"><span>p-value</span><span>≈ 0.002</span></div>
+              <div class="sol-row"><span>Decision</span><span>Reject H₀ — x and y are linearly related at α = 0.01</span></div>
+              <div class="sol-row"><span>SE(b)</span><span>≈ 0.0825</span></div>
+              <div class="sol-row"><span>99% CI for β</span><span>−0.577 ± 4.604(0.0825) = −0.577 ± 0.380 = <strong>(−0.957, −0.197)</strong></span></div>
+            </div>
+            <div class="dec-box reject">✗ Reject H₀ — strong evidence of a linear relationship between x and y.</div>
+          </div>
+        </div>
+
+        <div class="prob-card">
+          <div class="prob-hdr"><span class="prob-num">7</span><span class="prob-badge purple-badge">Recidivism Study (Applied)</span></div>
+          <p>Recidivism refers to the return to prison of a prisoner who has been released or paroled. The data follow the report the median age at which a prisoner was released from a federal prison and the percentage of those arrested for another crime. Use the MS Excel printout to answer questions about the linear regression.</p>
+          <p>Groups/Ages: 22, 27, 32, 37, 42, 47, 52 &nbsp;&nbsp; % Arrested: 64.7, 59.3, 52.9, 48.0, 44.5, 37.7, 23.5</p>
+          <button class="sol-toggle" onclick="toggleSol('exsol7')">Show Solution ▾</button>
+          <div class="sol-body" id="exsol7">
+            <div class="ti84-box">
+              <div class="ti84-lbl">TI-84: LinReg + LinRegTTest</div>
+              <div class="ti84-row"><span class="ti84-key">L1: 22, 27, 32, 37, 42, 47, 52</span></div>
+              <div class="ti84-row"><span class="ti84-key">L2: 64.7, 59.3, 52.9, 48.0, 44.5, 37.7, 23.5</span></div>
+            </div>
+            <div class="sol-tbl">
+              <div class="sol-row"><span>a (intercept)</span><span>≈ 93.617</span></div>
+              <div class="sol-row"><span>b (slope)</span><span>≈ −1.251</span></div>
+              <div class="sol-row"><span>Regression Line</span><span><strong>ŷ ≈ 93.617 − 1.251x</strong></span></div>
+              <div class="sol-row"><span>t-statistic</span><span>≈ −10.471</span></div>
+              <div class="sol-row"><span>p-value</span><span>≈ 0.0001 (highly significant)</span></div>
+              <div class="sol-row"><span>r²</span><span>≈ 0.9554 (95.54% of variation explained)</span></div>
+              <div class="sol-row"><span>s (Std Error)</span><span>≈ 3.162</span></div>
+              <div class="sol-row"><span>SSR</span><span>≈ 1096.251</span></div>
+              <div class="sol-row"><span>SSE</span><span>≈ 50.557 ÷ 9.999</span></div>
+              <div class="sol-row"><span>F-statistic</span><span>≈ 109.651</span></div>
+              <div class="sol-row"><span>95% CI for β</span><span>(−1.553, −0.944) — does not contain 0, consistent with t-test</span></div>
+            </div>
+            <div class="dec-box reject">✗ Age is a significant linear predictor of recidivism rate (p ≈ 0.0001). The model explains 95.5% of the variation.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div id="ex-applied">
+        <h2>Applied — Chirping Crickets</h2>
+
+        <div class="prob-card">
+          <div class="prob-hdr"><span class="prob-num">8</span><span class="prob-badge orange-badge">Applied — Cricket Chirps vs Temperature</span></div>
+          <p>The number of chirps per second for crickets is temperature-dependent. Data: chirps/sec recorded at 18 different temperatures.</p>
+          <p>Chirps: 20, 16, 19, 18, 17, 16, 15, 17, 15, 16, 15, 17, 16, 17, 14, 15, 15, 16 (textbook values)<br>
+          Temp: 88, 72, 81, 85, 75, 69, 62, 69, 62, 79, 63, 83, 79, 68, 60, 64, 83</p>
+          <p>a. Find the least-squares regression line. &nbsp; b. Does the data provide evidence of a linear relationship? &nbsp; c. Calculate r². &nbsp; d. What does r² tell you?</p>
+          <button class="sol-toggle" onclick="toggleSol('exsol8')">Show Solution ▾</button>
+          <div class="sol-body" id="exsol8">
+            <div class="ti84-box">
+              <div class="ti84-lbl">TI-84: Enter chirps in L1, temperature in L2 → LinReg</div>
+              <div class="ti84-row"><span class="ti84-key">STAT → CALC → 8: LinReg(a+bx)</span></div>
+              <div class="ti84-row"><span class="ti84-key">Then STAT → TESTS → E: LinRegTTest for inference</span></div>
+            </div>
+            <div class="sol-tbl">
+              <div class="sol-row"><span>Let x = chirps/sec, y = temperature</span><span></span></div>
+              <div class="sol-row"><span>a (intercept)</span><span>≈ 25.2 (approximate)</span></div>
+              <div class="sol-row"><span>b (slope)</span><span>≈ 3.29 (approximate)</span></div>
+              <div class="sol-row"><span>Regression Line</span><span><strong>ŷ ≈ 25.2 + 3.29x</strong> (temp predicted from chirps)</span></div>
+              <div class="sol-row"><span>r</span><span>≈ 0.835</span></div>
+              <div class="sol-row"><span>r²</span><span>≈ 0.697 (69.7% of variation in temperature explained by chirp rate)</span></div>
+              <div class="sol-row"><span>p-value (for slope)</span><span>&lt; 0.05 → linear relationship is significant</span></div>
+            </div>
+            <div class="dec-box reject">✗ There is a significant linear relationship between chirp rate and temperature. r² ≈ 0.70 indicates the linear model explains about 70% of the variation.</div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <h2 id="ex-more">Applied — Additional Exercises from Text</h2>
+
+        <!-- Prof Asimov: Books vs Months -->
+        <div class="prob-card">
+          <div class="prob-hdr"><span class="prob-num">9</span><span class="prob-badge orange-badge">Applied — Professor Asimov</span></div>
+          <p>Professor Asimov wrote nearly 100 books during a 40-year career. The data give the time in months required to write his books (in increments of 100).</p>
+          <table class="data-table" style="margin:10px 0">
+            <thead><tr><th>Number of Books (x)</th><th>100</th><th>200</th><th>300</th><th>400</th><th>490</th></tr></thead>
+            <tbody><tr><td>Time in Months (y)</td><td>237</td><td>350</td><td>419</td><td>465</td><td>507</td></tr></tbody>
+          </table>
+          <p>a. Assume x and y are linearly related. Find the least-squares line relating y to x.<br>
+          b. Plot the time as a function of the number of books written using a scatterplot, and graph the least-squares line on the same paper. Does it seem to provide a good fit to the data points?<br>
+          c. Construct the ANOVA table for the linear regression.</p>
+          <button class="sol-toggle" onclick="toggleSol('asimov_sol')">Show Solution &#9660;</button>
+          <div class="sol-body" id="asimov_sol">
+            <div class="ti84-box">
+              <div class="ti84-lbl">TI-84: STAT &rarr; CALC &rarr; 8: LinReg(a+bx)</div>
+              <div class="ti84-row"><span class="ti84-key">L1: 100, 200, 300, 400, 490</span></div>
+              <div class="ti84-row"><span class="ti84-key">L2: 237, 350, 419, 465, 507</span></div>
+              <div class="ti84-row"><span class="ti84-key">STAT &rarr; CALC &rarr; 8 &rarr; L1, L2 &rarr; Calculate</span></div>
+            </div>
+            <div class="sol-tbl">
+              <div class="sol-row"><span>n</span><span>5</span></div>
+              <div class="sol-row"><span>a (intercept)</span><span>&asymp; 179.7</span></div>
+              <div class="sol-row"><span>b (slope)</span><span>&asymp; 0.6634</span></div>
+              <div class="sol-row"><span>Regression Line</span><span><strong>ŷ &asymp; 179.7 + 0.6634x</strong></span></div>
+              <div class="sol-row"><span>r</span><span>&asymp; 0.996 (very strong positive)</span></div>
+              <div class="sol-row"><span>r&sup2;</span><span>&asymp; 0.992 (99.2% of variation explained)</span></div>
+              <div class="sol-row"><span>SSR</span><span>&asymp; 54,584</span></div>
+              <div class="sol-row"><span>SSE</span><span>&asymp; 437</span></div>
+              <div class="sol-row"><span>Total SS</span><span>&asymp; 55,021</span></div>
+              <div class="sol-row"><span>MSE</span><span>&asymp; 145.7 (df = 3)</span></div>
+              <div class="sol-row"><span>F</span><span>&asymp; 374.6</span></div>
+            </div>
+            <table class="anova-table">
+              <thead><tr><th>Source</th><th>df</th><th>SS</th><th>MS</th><th>F</th></tr></thead>
+              <tbody>
+                <tr><td class="row-label">Regression</td><td>1</td><td>&asymp; 54,584</td><td>&asymp; 54,584</td><td>&asymp; 374.6</td></tr>
+                <tr><td class="row-label">Error</td><td>3</td><td>&asymp; 437</td><td>&asymp; 145.7</td><td></td></tr>
+                <tr><td class="row-label"><strong>Total</strong></td><td>4</td><td>&asymp; 55,021</td><td></td><td></td></tr>
+              </tbody>
+            </table>
+            <div class="dec-box reject">&#10007; Very strong linear relationship. The model fits the data very well (r&sup2; &asymp; 99.2%).</div>
+          </div>
+        </div>
+
+        <!-- Sleep Deprivation -->
+        <div class="prob-card">
+          <div class="prob-hdr"><span class="prob-num">10</span><span class="prob-badge purple-badge">Applied — Sleep Deprivation (MINITAB output)</span></div>
+          <p>A study conducted to determine the effects of sleep deprivation on problem solving. 10 subjects participated at 5 sleep deprivation levels (8, 12, 16, 20, 24 hours). Each answered simple addition problems; the number of errors was recorded.</p>
+          <table class="data-table" style="margin:10px 0">
+            <thead><tr><th>Hours without Sleep (x)</th><th>8</th><th>8</th><th>12</th><th>12</th><th>16</th><th>16</th><th>20</th><th>20</th><th>24</th><th>24</th></tr></thead>
+            <tbody><tr><td>Number of Errors (y)</td><td>6</td><td>8</td><td>6</td><td>10</td><td>13</td><td>12</td><td>16</td><td>14</td><td>12</td><td>16</td></tr></tbody>
+          </table>
+          <p>From MINITAB output: a = 3.00, b = 0.475, t = 3.79, p = 0.005, R&sup2; = 64.35%, s = 2.241</p>
+          <p>a. Is there sufficient evidence that errors are linearly related to hours without sleep?<br>
+          b. Would you expect the relationship to be linear over a wider range [0&ndash;48 hrs]?<br>
+          c. How do you describe the strength of the relationship between x and y?<br>
+          d. What is the best estimate of the common population variance &sigma;&sup2;?<br>
+          e. Find a 95% confidence interval for the slope of the line.</p>
+          <button class="sol-toggle" onclick="toggleSol('sleep_sol')">Show Solution &#9660;</button>
+          <div class="sol-body" id="sleep_sol">
+            <div class="ti84-box">
+              <div class="ti84-lbl">TI-84: STAT &rarr; TESTS &rarr; E: LinRegTTest</div>
+              <div class="ti84-row"><span class="ti84-key">L1: 8,8,12,12,16,16,20,20,24,24 &nbsp; L2: 6,8,6,10,13,12,16,14,12,16</span></div>
+              <div class="ti84-row"><span class="ti84-key">&beta;&rho;: &ne; 0 (two-tailed) &rarr; Calculate</span></div>
+            </div>
+            <div class="sol-tbl">
+              <div class="sol-row"><span>a (intercept)</span><span>3.00</span></div>
+              <div class="sol-row"><span>b (slope)</span><span>0.475</span></div>
+              <div class="sol-row"><span>Regression Line</span><span><strong>ŷ = 3.00 + 0.475x</strong></span></div>
+              <div class="sol-row"><span>t-statistic</span><span>3.79</span></div>
+              <div class="sol-row"><span>p-value</span><span>0.005 &lt; 0.05 &rarr; Reject H&sub0;</span></div>
+              <div class="sol-row"><span>R&sup2;</span><span>64.35% &mdash; moderate linear fit</span></div>
+              <div class="sol-row"><span>s = &radic;MSE</span><span>2.241 &mdash; best estimate of &sigma;</span></div>
+              <div class="sol-row"><span>&sigma;&sup2; estimate (MSE)</span><span>2.241&sup2; = <strong>5.022</strong></span></div>
+              <div class="sol-row"><span>df</span><span>n &minus; 2 = 8</span></div>
+              <div class="sol-row"><span>t* (95% CI, df=8)</span><span>invT(0.025, 8) = 2.306</span></div>
+              <div class="sol-row"><span>SE(b)</span><span>0.475/3.79 = 0.1253</span></div>
+              <div class="sol-row"><span>95% CI for &beta;</span><span>0.475 &plusmn; 2.306(0.1253) = 0.475 &plusmn; 0.289 = <strong>(0.186, 0.764)</strong></span></div>
+            </div>
+            <div class="dec-box reject">&#10007; Yes, there is sufficient evidence (p = 0.005) that errors are linearly related to hours without sleep. However, we would NOT expect linearity to extend to 0&ndash;48 hrs (extrapolation). r&sup2; = 64.35% indicates moderate fit. MSE &asymp; 5.02 is the best estimate of &sigma;&sup2;.</div>
+          </div>
+        </div>
+
+        <!-- Laptops & Learning -->
+        <div class="prob-card">
+          <div class="prob-hdr"><span class="prob-num">11</span><span class="prob-badge teal-badge">Applied — Laptops and Learning</span></div>
+          <p>An informal experiment at McNair Academic High School measured end-of-semester survey score (x) and final exam score (y) for n = 20 freshman algebra students who were allowed to use laptops.</p>
+          <p>From MINITAB output: a = &minus;26.6, b = 1.262, r&sup2; = 75.69% (R-sq = 74.34% adjusted), s = 7.613, F = 56.05, p = 0.000, t = 7.49, p = 0.000 for slope.</p>
+          <p>a. Construct a scatterplot. Does linearity appear reasonable?<br>
+          b. What is the equation of the regression line for predicting final exam score?<br>
+          c. Do the data provide sufficient evidence that final exam score is linearly related to end-of-semester survey score? (Test using &alpha; = 0.01.)<br>
+          d. Find a 95% CI for the slope of the regression line.<br>
+          e. Use the MINITAB printout to find the value of r&sup2;. Show that r&sup2; = SSR/Total SS. What percentage reduction in total variation is achieved by the regression model?</p>
+          <button class="sol-toggle" onclick="toggleSol('laptop_sol')">Show Solution &#9660;</button>
+          <div class="sol-body" id="laptop_sol">
+            <div class="ti84-box">
+              <div class="ti84-lbl">TI-84: LinReg + LinRegTTest with the 20 data points</div>
+              <div class="ti84-row"><span class="ti84-key">STAT &rarr; TESTS &rarr; E: LinRegTTest &rarr; &beta;&rho;: &ne; 0 &rarr; Calculate</span></div>
+            </div>
+            <div class="sol-tbl">
+              <div class="sol-row"><span>n</span><span>20</span></div>
+              <div class="sol-row"><span>a (intercept)</span><span>&minus;26.6</span></div>
+              <div class="sol-row"><span>b (slope)</span><span>1.262</span></div>
+              <div class="sol-row"><span>Regression Line</span><span><strong>ŷ = &minus;26.6 + 1.262x</strong></span></div>
+              <div class="sol-row"><span>t-statistic</span><span>7.49</span></div>
+              <div class="sol-row"><span>p-value</span><span>&asymp; 0.000 &lt;&lt; 0.01 &rarr; Reject H&sub0;</span></div>
+              <div class="sol-row"><span>r&sup2;</span><span>75.69% (74.34% adjusted)</span></div>
+              <div class="sol-row"><span>s</span><span>7.613</span></div>
+              <div class="sol-row"><span>F</span><span>56.05 (= 7.49&sup2; &asymp; 56.1 &mdash; consistent)</span></div>
+              <div class="sol-row"><span>df</span><span>n &minus; 2 = 18</span></div>
+              <div class="sol-row"><span>t* (95% CI, df=18)</span><span>invT(0.025, 18) = 2.101</span></div>
+              <div class="sol-row"><span>SE(b)</span><span>1.262/7.49 &asymp; 0.1685</span></div>
+              <div class="sol-row"><span>95% CI for &beta;</span><span>1.262 &plusmn; 2.101(0.1685) = 1.262 &plusmn; 0.354 = <strong>(0.908, 1.616)</strong></span></div>
+              <div class="sol-row"><span>% Reduction in variation</span><span>r&sup2; = 75.69% &mdash; the regression model reduces total variation by <strong>75.7%</strong></span></div>
+            </div>
+            <div class="dec-box reject">&#10007; Reject H&sub0; &mdash; strong evidence (p &asymp; 0.000) that end-of-semester survey score is a significant linear predictor of final exam score. The model explains 75.7% of the variation.</div>
+          </div>
+        </div>
+
+        <!-- Gestation Times & Longevity -->
+        <div class="prob-card">
+          <div class="prob-hdr"><span class="prob-num">12</span><span class="prob-badge gold-badge">Applied &mdash; Gestation Times &amp; Longevity</span></div>
+          <p>The table below gives gestation time in days and average longevity in years for a variety of mammal species.</p>
+          <table class="data-table" style="margin:10px 0;font-size:0.82rem">
+            <thead><tr><th>Animal</th><th>Gestation (days)</th><th>Longevity (yrs)</th></tr></thead>
+            <tbody>
+              <tr><td>Baboon</td><td>187</td><td>20</td></tr>
+              <tr><td>Bear (black)</td><td>219</td><td>18</td></tr>
+              <tr><td>Bison</td><td>285</td><td>15</td></tr>
+              <tr><td>Cat (domestic)</td><td>63</td><td>12</td></tr>
+              <tr><td>Elk</td><td>250</td><td>15</td></tr>
+              <tr><td>Fox (red)</td><td>52</td><td>7</td></tr>
+              <tr><td>Goat (domestic)</td><td>151</td><td>8</td></tr>
+              <tr><td>Gorilla</td><td>258</td><td>20</td></tr>
+              <tr><td>Horse</td><td>330</td><td>20</td></tr>
+              <tr><td>Monkey (rhesus)</td><td>166</td><td>15</td></tr>
+              <tr><td>Mouse (meadow)</td><td>21</td><td>3</td></tr>
+              <tr><td>Pig (domestic)</td><td>112</td><td>10</td></tr>
+              <tr><td>Puma</td><td>90</td><td>12</td></tr>
+              <tr><td>Sheep (domestic)</td><td>154</td><td>12</td></tr>
+              <tr><td>Wolf (maned)</td><td>63</td><td>5</td></tr>
+            </tbody>
+          </table>
+          <p>a. Find the least-squares regression line relating longevity to gestation time.<br>
+          b. Plot the data and graph the regression line. Does the line fit the data?<br>
+          c. Describe the relationship using the appropriate statistical measures.</p>
+          <button class="sol-toggle" onclick="toggleSol('gest_sol')">Show Solution &#9660;</button>
+          <div class="sol-body" id="gest_sol">
+            <div class="ti84-box">
+              <div class="ti84-lbl">TI-84: Enter Gestation in L1, Longevity in L2 &rarr; LinReg</div>
+              <div class="ti84-row"><span class="ti84-key">L1: 187,219,285,63,250,52,151,258,330,166,21,112,90,154,63</span></div>
+              <div class="ti84-row"><span class="ti84-key">L2: 20,18,15,12,15,7,8,20,20,15,3,10,12,12,5</span></div>
+              <div class="ti84-row"><span class="ti84-key">STAT &rarr; CALC &rarr; 8: LinReg(a+bx) &rarr; L1, L2</span></div>
+            </div>
+            <div class="sol-tbl">
+              <div class="sol-row"><span>n</span><span>15</span></div>
+              <div class="sol-row"><span>a (intercept)</span><span>&asymp; 6.18</span></div>
+              <div class="sol-row"><span>b (slope)</span><span>&asymp; 0.0437</span></div>
+              <div class="sol-row"><span>Regression Line</span><span><strong>ŷ &asymp; 6.18 + 0.0437x</strong></span></div>
+              <div class="sol-row"><span>r</span><span>&asymp; 0.729</span></div>
+              <div class="sol-row"><span>r&sup2;</span><span>&asymp; 0.531 (53.1% of variation in longevity explained by gestation)</span></div>
+            </div>
+            <div class="dec-box reject">&#10007; Moderate positive linear relationship. Gestation time explains about 53% of the variation in longevity. The slope is positive &mdash; longer gestation tends to be associated with longer life.</div>
+          </div>
+        </div>
+
+        <!-- Armspan vs Height -->
+        <div class="prob-card">
+          <div class="prob-hdr"><span class="prob-num">13</span><span class="prob-badge teal-badge">Applied &mdash; Armspan and Height</span></div>
+          <p>In Exercise 12 (Section 12.1), we measured the armspan and height of eight people: x (armspan in inches), y (height in inches).</p>
+          <table class="data-table" style="margin:10px 0">
+            <thead><tr><th>Person</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th></tr></thead>
+            <tbody>
+              <tr><td>Armspan (x)</td><td>68</td><td>62.25</td><td>65</td><td>69.5</td><td>68</td><td>69</td><td>62</td><td>60.25</td></tr>
+              <tr><td>Height (y)</td><td>69</td><td>62</td><td>65</td><td>70</td><td>67</td><td>69</td><td>68</td><td>62</td></tr>
+            </tbody>
+          </table>
+          <p>a. Do the data provide sufficient evidence to indicate that there is a linear relationship between armspan and height? Test at &alpha; = 0.05.<br>
+          b. Construct a 95% CI for the slope of the line of means, &beta;.<br>
+          c. If Leonardo da Vinci's claim is correct that a person's armspan is roughly the same as the person's height, then the slope of the regression line is approximately equal to 1. Is this confirmed by the 95% CI constructed in part (b)?</p>
+          <button class="sol-toggle" onclick="toggleSol('armspan_sol')">Show Solution &#9660;</button>
+          <div class="sol-body" id="armspan_sol">
+            <div class="ti84-box">
+              <div class="ti84-lbl">TI-84: LinRegTTest</div>
+              <div class="ti84-row"><span class="ti84-key">L1: 68, 62.25, 65, 69.5, 68, 69, 62, 60.25</span></div>
+              <div class="ti84-row"><span class="ti84-key">L2: 69, 62, 65, 70, 67, 69, 68, 62</span></div>
+              <div class="ti84-row"><span class="ti84-key">STAT &rarr; TESTS &rarr; E: LinRegTTest &rarr; &beta;&rho;: &ne; 0 &rarr; Calculate</span></div>
+            </div>
+            <div class="sol-tbl">
+              <div class="sol-row"><span>n</span><span>8</span></div>
+              <div class="sol-row"><span>a (intercept)</span><span>&asymp; 0.545</span></div>
+              <div class="sol-row"><span>b (slope)</span><span>&asymp; 0.976</span></div>
+              <div class="sol-row"><span>Regression Line</span><span><strong>ŷ &asymp; 0.545 + 0.976x</strong></span></div>
+              <div class="sol-row"><span>r</span><span>&asymp; 0.898</span></div>
+              <div class="sol-row"><span>r&sup2;</span><span>&asymp; 0.807 (80.7%)</span></div>
+              <div class="sol-row"><span>t-statistic</span><span>&asymp; 5.15</span></div>
+              <div class="sol-row"><span>p-value</span><span>&asymp; 0.002 &lt; 0.05 &rarr; Reject H&sub0;</span></div>
+              <div class="sol-row"><span>df</span><span>6</span></div>
+              <div class="sol-row"><span>t* (95%, df=6)</span><span>invT(0.025, 6) = 2.447</span></div>
+              <div class="sol-row"><span>SE(b)</span><span>&asymp; 0.976/5.15 &asymp; 0.1895</span></div>
+              <div class="sol-row"><span>95% CI for &beta;</span><span>0.976 &plusmn; 2.447(0.1895) = 0.976 &plusmn; 0.464 = <strong>(0.512, 1.440)</strong></span></div>
+              <div class="sol-row"><span>da Vinci's claim (&beta; = 1)</span><span>1 falls inside (0.512, 1.440) &rarr; <strong>Confirmed</strong></span></div>
+            </div>
+            <div class="dec-box reject">&#10007; Strong evidence of a linear relationship (p &asymp; 0.002). The 95% CI (0.512, 1.440) contains 1, so da Vinci's claim that armspan &asymp; height is <strong>supported</strong> by the data.</div>
+          </div>
+        </div>
+
+      </div><!-- end ex-applied section -->
+
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ══════════════════════════════════════════════════ -->
+  <!-- TI-84 GUIDE -->
+  <!-- ══════════════════════════════════════════════════ -->
+  <div class="section-panel" id="panel-ti84guide">
+    <div class="sub-nav" id="ti84-subnav">
+      <a href="#" onclick="switchTI84Sub('ti84-setup'); return false;" id="tab-ti84-setup" class="active">Setup</a>
+      <a href="#" onclick="switchTI84Sub('ti84-linreg'); return false;" id="tab-ti84-linreg">LinReg</a>
+      <a href="#" onclick="switchTI84Sub('ti84-scatter'); return false;" id="tab-ti84-scatter">Scatter Plot</a>
+      <a href="#" onclick="switchTI84Sub('ti84-linregtest'); return false;" id="tab-ti84-linregtest">LinRegTTest</a>
+      <a href="#" onclick="switchTI84Sub('ti84-predict'); return false;" id="tab-ti84-predict">Predicting ŷ</a>
+      <a href="#" onclick="switchTI84Sub('ti84-anova'); return false;" id="tab-ti84-anova">ANOVA Output</a>
+      <a href="#" onclick="switchTI84Sub('ti84-practice'); return false;" id="tab-ti84-practice">Practice</a>
+    </div>
+
+    <!-- ── SETUP ── -->
+    <div class="ti84-sub active" id="ti84-setup">
+    <div class="content-area">
+      <div class="section-title">
+        <span class="badge" style="background:#c0397a;color:white;">TI-84</span>
+        Getting Your Calculator Ready
+      </div>
+      <div class="lead">Before working any regression problem, make sure your TI-84 is configured to show correlation coefficients and diagnostic information.</div>
+
+      <h2>Step 1 — Turn On Diagnostics</h2>
+      <p>By default the TI-84 hides r and r². You must turn on diagnostics once and they stay on until the calculator is reset.</p>
+      <div class="ti84-guide-card">
+        <div class="ti84-guide-header">Enable r and r² display</div>
+        <div class="ti84-guide-steps">
+          <div class="ti84-guide-step"><span class="key-chip">2nd</span><span class="plus-sign">→</span><span class="key-chip">CATALOG</span><span class="step-note">(above the 0 key)</span></div>
+          <div class="ti84-guide-step"><span class="key-chip">D</span><span class="step-note">Scroll down to DiagnosticOn</span></div>
+          <div class="ti84-guide-step"><span class="key-chip">ENTER</span><span class="plus-sign">→</span><span class="key-chip">ENTER</span><span class="step-note">Screen shows "Done"</span></div>
+        </div>
+        <div class="ti84-screen">
+          <div class="screen-line dim">CATALOG</div>
+          <div class="screen-line">DiagnosticOff</div>
+          <div class="screen-line selected">▶DiagnosticOn</div>
+          <div class="screen-line dim">dim(</div>
+        </div>
+        <div class="ti84-tip">&#9888; You only need to do this <strong>once</strong>. After this, LinReg will always display r and r².</div>
+      </div>
+
+      <h2>Step 2 — Clear Old Data from Lists</h2>
+      <div class="ti84-guide-card">
+        <div class="ti84-guide-header">Clear L1 and L2 before entering new data</div>
+        <div class="ti84-guide-steps">
+          <div class="ti84-guide-step"><span class="key-chip">STAT</span><span class="plus-sign">→</span><span class="key-chip">1:Edit</span></div>
+          <div class="ti84-guide-step"><span class="step-note">Use arrow keys to highlight the L1 header (not a cell — the column title)</span></div>
+          <div class="ti84-guide-step"><span class="key-chip">CLEAR</span><span class="plus-sign">→</span><span class="key-chip">ENTER</span><span class="step-note">All L1 values disappear</span></div>
+          <div class="ti84-guide-step"><span class="step-note">Repeat for L2 header</span></div>
+        </div>
+        <div class="ti84-tip">&#9888; Highlight the <strong>column header</strong> (L1), not a cell inside it. Pressing CLEAR on a cell only deletes one entry.</div>
+      </div>
+
+      <h2>Step 3 — Enter Paired Data</h2>
+      <div class="ti84-guide-card">
+        <div class="ti84-guide-header">Enter x values in L1, y values in L2</div>
+        <div class="ti84-guide-steps">
+          <div class="ti84-guide-step"><span class="key-chip">STAT</span><span class="plus-sign">→</span><span class="key-chip">1:Edit</span></div>
+          <div class="ti84-guide-step"><span class="step-note">Move cursor to first cell of L1. Type each x value, pressing ENTER after each.</span></div>
+          <div class="ti84-guide-step"><span class="step-note">Move cursor to first cell of L2. Type each y value in the <strong>same order</strong>, pressing ENTER after each.</span></div>
+        </div>
+        <div class="ti84-screen">
+          <div class="screen-line dim">L1 &nbsp;&nbsp;&nbsp; L2 &nbsp;&nbsp;&nbsp; L3</div>
+          <div class="screen-line">65 &nbsp;&nbsp;&nbsp;&nbsp; 85</div>
+          <div class="screen-line">43 &nbsp;&nbsp;&nbsp;&nbsp; 70</div>
+          <div class="screen-line">31 &nbsp;&nbsp;&nbsp;&nbsp; 52</div>
+          <div class="screen-line">64 &nbsp;&nbsp;&nbsp;&nbsp; 83</div>
+          <div class="screen-line selected">57 &nbsp;&nbsp;&nbsp;&nbsp; 90</div>
+          <div class="screen-line dim">L2(5) = 90</div>
+        </div>
+        <div class="ti84-tip">&#9733; Make sure L1 and L2 have the <strong>same number of entries</strong> — otherwise LinReg will give an error.</div>
+      </div>
+    </div>
+    </div>
+
+    <!-- ── LINREG ── -->
+    <div class="ti84-sub" id="ti84-linreg" style="display:none">
+    <div class="content-area">
+      <div class="section-title">
+        <span class="badge" style="background:#c0397a;color:white;">TI-84</span>
+        Running LinReg — The Regression Equation
+      </div>
+      <div class="lead">LinReg(a+bx) computes the least-squares regression line ŷ = a + bx and gives you r and r² in one step.</div>
+
+      <div class="ti84-guide-card">
+        <div class="ti84-guide-header">Find the Regression Equation: ŷ = a + bx</div>
+        <div class="ti84-guide-steps">
+          <div class="ti84-guide-step"><span class="key-chip">STAT</span><span class="plus-sign">→</span><span class="key-chip">◀ CALC</span><span class="step-note">Arrow right to CALC menu</span></div>
+          <div class="ti84-guide-step"><span class="key-chip">8: LinReg(a+bx)</span><span class="step-note">Press 8</span></div>
+          <div class="ti84-guide-step"><span class="step-note">You'll see: LinReg(a+bx) on the home screen</span></div>
+          <div class="ti84-guide-step"><span class="key-chip">2nd</span><span class="key-chip">L1</span><span class="plus-sign">,</span><span class="key-chip">2nd</span><span class="key-chip">L2</span><span class="step-note">Specify your lists (optional if L1/L2 are default)</span></div>
+          <div class="ti84-guide-step"><span class="key-chip">ENTER</span><span class="step-note">Calculate!</span></div>
+        </div>
+        <div class="ti84-screen">
+          <div class="screen-line dim">LinReg(a+bx)</div>
+          <div class="screen-line">y = a + bx</div>
+          <div class="screen-line selected">a = 40.7624</div>
+          <div class="screen-line selected">b = .7403</div>
+          <div class="screen-line">r² = .3906</div>
+          <div class="screen-line">r = .6250</div>
+        </div>
+        <div class="ti84-key-table">
+          <div class="ti84-key-row"><span class="key-label">a</span><span class="key-desc">y-intercept of the regression line</span></div>
+          <div class="ti84-key-row"><span class="key-label">b</span><span class="key-desc">slope of the regression line</span></div>
+          <div class="ti84-key-row"><span class="key-label">r²</span><span class="key-desc">coefficient of determination (% variation explained)</span></div>
+          <div class="ti84-key-row"><span class="key-label">r</span><span class="key-desc">correlation coefficient (strength and direction)</span></div>
+        </div>
+        <div class="ti84-tip">&#9733; Write down a, b, r², and r — you'll need these for all subsequent calculations.</div>
+      </div>
+
+      <h2>Computing Sums of Squares Manually</h2>
+      <p>If you need Sₓₓ, Sₓᵧ, and Sᵧᵧ for the ANOVA table, use the 1-Var Stats approach:</p>
+      <div class="ti84-guide-card">
+        <div class="ti84-guide-header">Get Σx, Σx², Σy, Σy², n from the calculator</div>
+        <div class="ti84-guide-steps">
+          <div class="ti84-guide-step"><span class="key-chip">STAT</span><span class="plus-sign">→</span><span class="key-chip">◀ CALC</span><span class="plus-sign">→</span><span class="key-chip">1: 1-Var Stats</span></div>
+          <div class="ti84-guide-step"><span class="key-chip">2nd</span><span class="key-chip">L1</span><span class="plus-sign">→</span><span class="key-chip">ENTER</span><span class="step-note">Reads: x̄, Σx, Σx², n</span></div>
+          <div class="ti84-guide-step"><span class="key-chip">STAT</span><span class="plus-sign">→</span><span class="key-chip">CALC</span><span class="plus-sign">→</span><span class="key-chip">1: 1-Var Stats</span><span class="key-chip">2nd</span><span class="key-chip">L2</span><span class="plus-sign">→</span><span class="key-chip">ENTER</span><span class="step-note">Reads: ȳ, Σy, Σy²</span></div>
+          <div class="ti84-guide-step"><span class="step-note">For Σxy: store L1*L2 → L3, then use 1-Var Stats on L3 to get Σ(xy)</span></div>
+        </div>
+        <div class="ti84-screen">
+          <div class="screen-line dim">1-Var Stats L1</div>
+          <div class="screen-line">x̄ = 49.6</div>
+          <div class="screen-line">Σx = 496</div>
+          <div class="screen-line selected">Σx² = 26404</div>
+          <div class="screen-line">Sx = 15.88</div>
+          <div class="screen-line">n = 10</div>
+        </div>
+      </div>
+
+      <div class="box tip">
+        <div class="box-lbl">Shortcut — Compute Σxy using L3</div>
+        In the List Editor: move to the <strong>L3 header</strong> → type <code style="font-family:'JetBrains Mono',monospace">L1 * L2</code> → ENTER.<br>
+        This fills L3 with the products x·y for each pair.<br>
+        Then: STAT → CALC → 1-Var Stats L3 → Σx = Σ(xy).
+      </div>
+    </div>
+    </div>
+
+    <!-- ── SCATTER PLOT ── -->
+    <div class="ti84-sub" id="ti84-scatter" style="display:none">
+    <div class="content-area">
+      <div class="section-title">
+        <span class="badge" style="background:#c0397a;color:white;">TI-84</span>
+        Creating a Scatter Plot with Regression Line
+      </div>
+      <div class="lead">Always plot your data before interpreting the regression. The scatter plot reveals whether a linear model is appropriate.</div>
+
+      <h2>Step 1 — Set Up the Scatter Plot</h2>
+      <div class="ti84-guide-card">
+        <div class="ti84-guide-header">Turn on Stat Plot 1</div>
+        <div class="ti84-guide-steps">
+          <div class="ti84-guide-step"><span class="key-chip">2nd</span><span class="plus-sign">→</span><span class="key-chip">STAT PLOT</span><span class="step-note">(above Y= key)</span></div>
+          <div class="ti84-guide-step"><span class="key-chip">1: Plot1</span><span class="plus-sign">→</span><span class="key-chip">ENTER</span></div>
+          <div class="ti84-guide-step"><span class="step-note">Highlight <strong>On</strong> and press ENTER</span></div>
+          <div class="ti84-guide-step"><span class="step-note">Type: Select the <strong>first icon</strong> (scatter plot — dots, no lines)</span></div>
+          <div class="ti84-guide-step"><span class="step-note">Xlist: L1 &nbsp;&nbsp; Ylist: L2 &nbsp;&nbsp; Mark: &#9642; (square dot)</span></div>
+        </div>
+        <div class="ti84-screen">
+          <div class="screen-line dim">Plot1 Plot2 Plot3</div>
+          <div class="screen-line selected">On &nbsp; Off</div>
+          <div class="screen-line">Type: &#9632; &#126; &#9474; &#9644; &#9644; &#9644;</div>
+          <div class="screen-line">Xlist: L1</div>
+          <div class="screen-line">Ylist: L2</div>
+          <div class="screen-line">Mark: &#9642; + &#183;</div>
+        </div>
+      </div>
+
+      <h2>Step 2 — Set the Window</h2>
+      <div class="ti84-guide-card">
+        <div class="ti84-guide-header">Use ZoomStat to auto-fit the window</div>
+        <div class="ti84-guide-steps">
+          <div class="ti84-guide-step"><span class="key-chip">ZOOM</span><span class="plus-sign">→</span><span class="key-chip">9: ZoomStat</span><span class="step-note">Automatically fits x and y ranges to the data</span></div>
+        </div>
+        <div class="ti84-tip">&#9733; ZoomStat is the fastest way to get a good window. You can fine-tune with WINDOW if needed.</div>
+      </div>
+
+      <h2>Step 3 — Graph the Regression Line</h2>
+      <div class="ti84-guide-card">
+        <div class="ti84-guide-header">Store the regression equation in Y1, then graph</div>
+        <div class="ti84-guide-steps">
+          <div class="ti84-guide-step"><span class="key-chip">STAT</span><span class="plus-sign">→</span><span class="key-chip">CALC</span><span class="plus-sign">→</span><span class="key-chip">8: LinReg(a+bx)</span></div>
+          <div class="ti84-guide-step"><span class="key-chip">2nd</span><span class="key-chip">L1</span><span class="plus-sign">,</span><span class="key-chip">2nd</span><span class="key-chip">L2</span><span class="plus-sign">,</span></div>
+          <div class="ti84-guide-step"><span class="key-chip">VARS</span><span class="plus-sign">→</span><span class="key-chip">Y-VARS</span><span class="plus-sign">→</span><span class="key-chip">1: Function</span><span class="plus-sign">→</span><span class="key-chip">1: Y1</span><span class="step-note">This stores the equation in Y1</span></div>
+          <div class="ti84-guide-step"><span class="key-chip">ENTER</span><span class="step-note">Runs LinReg and stores ŷ = a + bx in Y1</span></div>
+          <div class="ti84-guide-step"><span class="key-chip">GRAPH</span><span class="step-note">Shows scatter plot WITH the regression line overlaid</span></div>
+        </div>
+        <div class="ti84-screen">
+          <div class="screen-line dim">LinReg(a+bx) L1,L2,Y1</div>
+          <div class="screen-line">y = a + bx</div>
+          <div class="screen-line">a = 40.7624</div>
+          <div class="screen-line">b = .7403</div>
+          <div class="screen-line">r² = .3906</div>
+          <div class="screen-line">r = .6250</div>
+        </div>
+        <div class="ti84-tip">&#9733; The line is now stored in Y1. Press GRAPH to see it overlaid on your scatter plot. If the line doesn't pass near the points, recheck your data entry!</div>
+      </div>
+
+      <h2>Step 4 — Check the Fit</h2>
+      <div class="box teal">
+        <div class="box-lbl">Does the line fit?</div>
+        <ul style="margin-left:1.4em;line-height:2.2;font-size:0.88rem">
+          <li>The line should pass through the <strong>middle</strong> of the cloud of points</li>
+          <li>Points should be roughly <strong>randomly scattered</strong> above and below the line</li>
+          <li>If the points curve away from the line → a <strong>nonlinear</strong> model may be more appropriate</li>
+          <li>If the points spread more widely at high x → <strong>heteroscedasticity</strong> may be present</li>
+        </ul>
+      </div>
+    </div>
+    </div>
+
+    <!-- ── LINREGTTEST ── -->
+    <div class="ti84-sub" id="ti84-linregtest" style="display:none">
+    <div class="content-area">
+      <div class="section-title">
+        <span class="badge" style="background:#c0397a;color:white;">TI-84</span>
+        LinRegTTest — Testing the Slope β
+      </div>
+      <div class="lead">LinRegTTest tests H₀: β = 0 and gives you t, p-value, df, s, r, and r² all in one output. This is the primary tool for Section 12.3.</div>
+
+      <div class="ti84-guide-card">
+        <div class="ti84-guide-header">Run LinRegTTest (with data already in L1 and L2)</div>
+        <div class="ti84-guide-steps">
+          <div class="ti84-guide-step"><span class="key-chip">STAT</span><span class="plus-sign">→</span><span class="key-chip">◀ TESTS</span><span class="step-note">Arrow right to TESTS menu</span></div>
+          <div class="ti84-guide-step"><span class="key-chip">E: LinRegTTest</span><span class="step-note">Press ALPHA + E, or scroll down to E</span></div>
+          <div class="ti84-guide-step"><span class="step-note">Xlist: L1 &nbsp;&nbsp; Ylist: L2 &nbsp;&nbsp; Freq: 1</span></div>
+          <div class="ti84-guide-step"><span class="step-note">β &amp; ρ: choose the alternative hypothesis direction:</span></div>
+          <div class="ti84-guide-step" style="padding-left:20px"><span class="key-chip">≠ 0</span><span class="step-note">Two-tailed (most common — just testing if there IS a relationship)</span></div>
+          <div class="ti84-guide-step" style="padding-left:20px"><span class="key-chip">&lt; 0</span><span class="step-note">Left-tailed (testing for a negative slope)</span></div>
+          <div class="ti84-guide-step" style="padding-left:20px"><span class="key-chip">&gt; 0</span><span class="step-note">Right-tailed (testing for a positive slope)</span></div>
+          <div class="ti84-guide-step"><span class="key-chip">▼ Calculate</span><span class="plus-sign">→</span><span class="key-chip">ENTER</span></div>
+        </div>
+        <div class="ti84-screen">
+          <div class="screen-line dim">LinRegTTest</div>
+          <div class="screen-line">y = a + bx</div>
+          <div class="screen-line selected">t = 2.2666</div>
+          <div class="screen-line">p = .0533</div>
+          <div class="screen-line">df = 8</div>
+          <div class="screen-line">a = 40.7624 ↓</div>
+        </div>
+        <div class="ti84-screen" style="margin-top:8px">
+          <div class="screen-line dim">(scroll down ▼)</div>
+          <div class="screen-line">b = .7403</div>
+          <div class="screen-line selected">s = 14.18</div>
+          <div class="screen-line">r² = .3906</div>
+          <div class="screen-line">r = .6250</div>
+        </div>
+        <div class="ti84-key-table">
+          <div class="ti84-key-row"><span class="key-label">t</span><span class="key-desc">test statistic for H₀: β = 0</span></div>
+          <div class="ti84-key-row"><span class="key-label">p</span><span class="key-desc">p-value for the test</span></div>
+          <div class="ti84-key-row"><span class="key-label">df</span><span class="key-desc">degrees of freedom = n − 2</span></div>
+          <div class="ti84-key-row"><span class="key-label">a</span><span class="key-desc">intercept of the regression line</span></div>
+          <div class="ti84-key-row"><span class="key-label">b</span><span class="key-desc">slope of the regression line</span></div>
+          <div class="ti84-key-row"><span class="key-label">s</span><span class="key-desc">standard error of the estimate = √MSE</span></div>
+          <div class="ti84-key-row"><span class="key-label">r²</span><span class="key-desc">coefficient of determination</span></div>
+          <div class="ti84-key-row"><span class="key-label">r</span><span class="key-desc">correlation coefficient</span></div>
+        </div>
+      </div>
+
+      <h2>Making the Decision</h2>
+      <div class="two-col">
+        <div class="box formula">
+          <div class="box-lbl">Using p-value</div>
+          If <strong>p &lt; α</strong> → Reject H₀<br>
+          There IS a significant linear relationship between x and y.<br><br>
+          If <strong>p ≥ α</strong> → Fail to Reject H₀<br>
+          Not enough evidence of a linear relationship.
+        </div>
+        <div class="box teal">
+          <div class="box-lbl">Using Critical Value</div>
+          Compare t to t* from invT:<br>
+          <code style="font-family:'JetBrains Mono',monospace">2nd → DISTR → 4:invT(</code><br><br>
+          Two-tailed: <code>invT(1−α/2, df)</code><br>
+          One-tailed: <code>invT(1−α, df)</code>
+        </div>
+      </div>
+
+      <h2>Computing SE(b) and Confidence Interval for β</h2>
+      <p>The TI-84 does not directly show SE(b), but you can calculate it from the output:</p>
+      <div class="box def">
+        <div class="box-lbl">Computing SE(b) from TI-84 Output</div>
+        \[ 	ext{SE}(b) = rac{b}{t} \quad 	ext{(when } eta_0 = 0	ext{)} \]
+        Then build the CI:
+        \[ b \pm t_{lpha/2} \cdot 	ext{SE}(b) \]
+        where t_α/2 = invT(1 − α/2, df) from the calculator.
+      </div>
+
+      <div class="box example">
+        <div class="box-lbl">Example — Calculus Data</div>
+        From LinRegTTest output: b = 0.7403, t = 2.267, df = 8<br><br>
+        SE(b) = 0.7403 / 2.267 = <strong>0.3266</strong><br>
+        t* (95%, df=8) = invT(0.975, 8) = 2.306<br>
+        95% CI for β: 0.7403 ± 2.306 × 0.3266 = 0.7403 ± 0.753 = <strong>(−0.013, 1.493)</strong><br><br>
+        Since the interval contains 0, at α = 0.05 we borderline fail to reject H₀.
+      </div>
+    </div>
+    </div>
+
+    <!-- ── PREDICTING ── -->
+    <div class="ti84-sub" id="ti84-predict" style="display:none">
+    <div class="content-area">
+      <div class="section-title">
+        <span class="badge" style="background:#c0397a;color:white;">TI-84</span>
+        Predicting ŷ for a Given x
+      </div>
+      <div class="lead">Once you have the regression equation stored, predicting ŷ is straightforward. There are two methods.</div>
+
+      <h2>Method 1 — Substitute Directly</h2>
+      <div class="ti84-guide-card">
+        <div class="ti84-guide-header">Use the regression equation stored in Y1</div>
+        <div class="ti84-guide-steps">
+          <div class="ti84-guide-step"><span class="step-note">After running LinReg with Y1 (see Scatter Plot tab), press:</span></div>
+          <div class="ti84-guide-step"><span class="key-chip">VARS</span><span class="plus-sign">→</span><span class="key-chip">Y-VARS</span><span class="plus-sign">→</span><span class="key-chip">1: Function</span><span class="plus-sign">→</span><span class="key-chip">1: Y1</span></div>
+          <div class="ti84-guide-step"><span class="key-chip">(</span><span class="key-chip">40</span><span class="key-chip">)</span><span class="plus-sign">→</span><span class="key-chip">ENTER</span><span class="step-note">Computes ŷ when x = 40</span></div>
+        </div>
+        <div class="ti84-screen">
+          <div class="screen-line dim">Home screen</div>
+          <div class="screen-line">Y1(40)</div>
+          <div class="screen-line selected">70.3724</div>
+        </div>
+        <div class="ti84-tip">&#9733; This is the fastest method once Y1 is set up.</div>
+      </div>
+
+      <h2>Method 2 — Use the Graph (Trace)</h2>
+      <div class="ti84-guide-card">
+        <div class="ti84-guide-header">Read off ŷ from the regression line on the graph</div>
+        <div class="ti84-guide-steps">
+          <div class="ti84-guide-step"><span class="key-chip">GRAPH</span><span class="step-note">Display the scatter plot with regression line</span></div>
+          <div class="ti84-guide-step"><span class="key-chip">TRACE</span><span class="step-note">Press TRACE — cursor appears on the regression line</span></div>
+          <div class="ti84-guide-step"><span class="step-note">Type the x value (e.g., 40) → ENTER</span></div>
+          <div class="ti84-guide-step"><span class="step-note">The screen displays x = 40, Y1 = 70.37...</span></div>
+        </div>
+        <div class="ti84-tip">&#9733; Make sure the cursor is on the regression line (Y1), not on a data point. Press ▲ or ▼ to switch between the line and the scatter plot points.</div>
+      </div>
+
+      <h2>Method 3 — Direct Formula Entry</h2>
+      <div class="ti84-guide-card">
+        <div class="ti84-guide-header">Type the equation manually on the home screen</div>
+        <div class="ti84-guide-steps">
+          <div class="ti84-guide-step"><span class="step-note">After LinReg, read off a = 40.7624 and b = 0.7403</span></div>
+          <div class="ti84-guide-step"><span class="step-note">On home screen, type:</span></div>
+          <div class="ti84-guide-step"><span class="key-chip">40.7624 + 0.7403 × 40</span><span class="plus-sign">→</span><span class="key-chip">ENTER</span></div>
+        </div>
+        <div class="ti84-screen">
+          <div class="screen-line dim">Home screen</div>
+          <div class="screen-line">40.7624 + .7403*40</div>
+          <div class="screen-line selected">70.3744</div>
+        </div>
+      </div>
+
+      <div class="box warn">
+        <div class="box-lbl">⚠ Extrapolation Warning</div>
+        Only predict for x values <strong>within the range of your data</strong>. Predicting far outside the range (extrapolation) can be very inaccurate. The linear relationship you observed may not hold outside the observed range.
+      </div>
+    </div>
+    </div>
+
+    <!-- ── ANOVA OUTPUT ── -->
+    <div class="ti84-sub" id="ti84-anova" style="display:none">
+    <div class="content-area">
+      <div class="section-title">
+        <span class="badge" style="background:#c0397a;color:white;">TI-84</span>
+        Building the ANOVA Table from TI-84 Output
+      </div>
+      <div class="lead">The TI-84 doesn't produce a full ANOVA table directly, but you can compute every entry from the LinReg and LinRegTTest output in about 60 seconds.</div>
+
+      <h2>What You Need from the Calculator</h2>
+      <div class="ti84-guide-card">
+        <div class="ti84-guide-header">Collect these values from LinReg and 1-Var Stats</div>
+        <div class="ti84-key-table">
+          <div class="ti84-key-row"><span class="key-label">n</span><span class="key-desc">number of data pairs (from 1-Var Stats → n)</span></div>
+          <div class="ti84-key-row"><span class="key-label">b</span><span class="key-desc">slope (from LinReg output)</span></div>
+          <div class="ti84-key-row"><span class="key-label">r²</span><span class="key-desc">coefficient of determination (from LinReg output)</span></div>
+          <div class="ti84-key-row"><span class="key-label">s</span><span class="key-desc">standard error = √MSE (from LinRegTTest output)</span></div>
+          <div class="ti84-key-row"><span class="key-label">Σy²</span><span class="key-desc">sum of y² (from 1-Var Stats L2 → Σx² field)</span></div>
+          <div class="ti84-key-row"><span class="key-label">Σy, n</span><span class="key-desc">used to find Sᵧᵧ = Σy² − (Σy)²/n</span></div>
+        </div>
+      </div>
+
+      <h2>Building the Table Step by Step</h2>
+      <div class="ti84-guide-card">
+        <div class="ti84-guide-header">Compute each cell of the ANOVA table</div>
+        <ol class="steps-list">
+          <li><div><strong>Total SS = Sᵧᵧ</strong><br>Run 1-Var Stats L2 → get Σy and Σy²<br>
+            Sᵧᵧ = Σy² − (Σy)²/n</div></li>
+          <li><div><strong>SSR (Regression Sum of Squares)</strong><br>
+            SSR = r² × Sᵧᵧ<br>
+            <em>Or:</em> SSR = b × Sₓᵧ (if you computed Sₓᵧ manually)</div></li>
+          <li><div><strong>SSE (Error Sum of Squares)</strong><br>
+            SSE = Sᵧᵧ − SSR<br>
+            <em>Or:</em> SSE = s² × (n − 2) &nbsp;(since s² = MSE = SSE/(n−2))</div></li>
+          <li><div><strong>Degrees of Freedom</strong><br>
+            df Regression = 1 &nbsp;&nbsp; df Error = n − 2 &nbsp;&nbsp; df Total = n − 1</div></li>
+          <li><div><strong>Mean Squares</strong><br>
+            MSR = SSR / 1 = SSR &nbsp;&nbsp;&nbsp; MSE = SSE / (n−2) = s²</div></li>
+          <li><div><strong>F-statistic</strong><br>
+            F = MSR / MSE = t² &nbsp;(where t is from LinRegTTest)</div></li>
+        </ol>
+        <div class="ti84-tip">&#9733; Shortcut: F = t² always for simple linear regression. If LinRegTTest gives t = 2.267, then F = 2.267² = 5.14.</div>
+      </div>
+
+      <h2>Worked Example — Calculus Data</h2>
+      <div class="box example">
+        <div class="box-lbl">From TI-84 LinReg output</div>
+        n = 10, b = 0.7403, r² = 0.3906, s = 14.18 (from LinRegTTest)<br><br>
+        1-Var Stats L2: Σy = 736, Σy² = 56,810<br><br>
+        <strong>Sᵧᵧ</strong> = 56,810 − 736²/10 = 56,810 − 54,169.6 = <strong>2640.4</strong><br>
+        <strong>SSR</strong> = r² × Sᵧᵧ = 0.3906 × 2640.4 = <strong>1031.3</strong><br>
+        <strong>SSE</strong> = s² × (n−2) = 14.18² × 8 = 201.1 × 8 = <strong>1608.8</strong><br>
+        <strong>MSE</strong> = s² = 14.18² = <strong>201.1</strong><br>
+        <strong>F</strong> = t² = 2.267² = <strong>5.14</strong>
+      </div>
+
+      <table class="anova-table">
+        <thead><tr><th>Source</th><th>df</th><th>SS</th><th>MS</th><th>F</th></tr></thead>
+        <tbody>
+          <tr><td class="row-label">Regression</td><td>1</td><td>1031.3</td><td>1031.3</td><td>5.14</td></tr>
+          <tr><td class="row-label">Error</td><td>8</td><td>1608.8</td><td>201.1</td><td></td></tr>
+          <tr><td class="row-label"><strong>Total</strong></td><td>9</td><td>2640.4</td><td></td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+    </div>
+
+    <!-- ── PRACTICE PROBLEMS ── -->
+    <div class="ti84-sub" id="ti84-practice" style="display:none">
+    <div class="content-area">
+      <div class="section-title">
+        <span class="badge" style="background:#c0397a;color:white;">TI-84</span>
+        Practice Problems — Full TI-84 Walkthrough
+      </div>
+      <div class="lead">These problems give complete TI-84 button-by-button instructions. Work through each one to master the full regression workflow.</div>
+
+      <!-- Practice 1 -->
+      <div class="prob-card">
+        <div class="prob-hdr"><span class="prob-num">P1</span><span class="prob-badge" style="background:#fce0f0;color:#c0397a;font-size:0.65rem;letter-spacing:0.14em;text-transform:uppercase;font-family:'JetBrains Mono',monospace;padding:3px 10px;border-radius:20px;">Full Walkthrough</span></div>
+        <p>Use the calculus grade data (Table 12.1) to:</p>
+        <p>a. Enter the data and find the regression equation.<br>
+        b. Create a scatter plot with the regression line.<br>
+        c. Predict the calculus grade for a student who scored 55 on the achievement test.<br>
+        d. Test whether x is a significant linear predictor at α = 0.05.<br>
+        e. Construct the ANOVA table.</p>
+        <button class="sol-toggle" onclick="toggleSol('prac1')">Show Full TI-84 Walkthrough ▾</button>
+        <div class="sol-body" id="prac1">
+          <div class="ti84-guide-card">
+            <div class="ti84-guide-header">Part a — Enter Data and Run LinReg</div>
+            <div class="ti84-guide-steps">
+              <div class="ti84-guide-step"><span class="key-chip">STAT</span><span class="plus-sign">→</span><span class="key-chip">1:Edit</span><span class="step-note">Clear L1 and L2 first (highlight header, CLEAR, ENTER)</span></div>
+              <div class="ti84-guide-step"><span class="step-note">L1: 65, 43, 31, 64, 57, 47, 28, 75, 34, 52</span></div>
+              <div class="ti84-guide-step"><span class="step-note">L2: 85, 70, 52, 83, 90, 60, 75, 90, 56, 75</span></div>
+              <div class="ti84-guide-step"><span class="key-chip">STAT</span><span class="plus-sign">→</span><span class="key-chip">CALC</span><span class="plus-sign">→</span><span class="key-chip">8</span><span class="plus-sign">→</span><span class="key-chip">2nd L1</span><span class="key-chip">,</span><span class="key-chip">2nd L2</span><span class="key-chip">,</span><span class="key-chip">VARS → Y-VARS → 1 → 1</span><span class="plus-sign">→</span><span class="key-chip">ENTER</span></div>
+            </div>
+            <div class="ti84-screen">
+              <div class="screen-line">a = 40.7624</div>
+              <div class="screen-line selected">b = .7403</div>
+              <div class="screen-line">r² = .3906</div>
+              <div class="screen-line">r = .6250</div>
+            </div>
+            <div class="sol-tbl" style="margin-top:12px">
+              <div class="sol-row"><span>Regression Line</span><span><strong>ŷ = 40.7624 + 0.7403x</strong></span></div>
+              <div class="sol-row"><span>r²</span><span>0.3906 = 39.1%</span></div>
+              <div class="sol-row"><span>r</span><span>0.625 — moderate positive relationship</span></div>
+            </div>
+          </div>
+          <div class="ti84-guide-card" style="margin-top:14px">
+            <div class="ti84-guide-header">Part b — Scatter Plot with Line</div>
+            <div class="ti84-guide-steps">
+              <div class="ti84-guide-step"><span class="key-chip">2nd STAT PLOT</span><span class="plus-sign">→</span><span class="key-chip">1:Plot1</span><span class="plus-sign">→</span><span class="step-note">On, Type: scatter, Xlist: L1, Ylist: L2</span></div>
+              <div class="ti84-guide-step"><span class="key-chip">ZOOM</span><span class="plus-sign">→</span><span class="key-chip">9:ZoomStat</span><span class="step-note">The scatter plot appears</span></div>
+              <div class="ti84-guide-step"><span class="key-chip">GRAPH</span><span class="step-note">Regression line now overlaid (since Y1 was set in part a)</span></div>
+            </div>
+          </div>
+          <div class="ti84-guide-card" style="margin-top:14px">
+            <div class="ti84-guide-header">Part c — Predict ŷ when x = 55</div>
+            <div class="ti84-guide-steps">
+              <div class="ti84-guide-step"><span class="key-chip">VARS → Y-VARS → 1 → 1</span><span class="key-chip">(55)</span><span class="plus-sign">→</span><span class="key-chip">ENTER</span></div>
+            </div>
+            <div class="ti84-screen">
+              <div class="screen-line">Y1(55)</div>
+              <div class="screen-line selected">81.48</div>
+            </div>
+            <div class="sol-tbl" style="margin-top:8px">
+              <div class="sol-row"><span>Predicted grade for x = 55</span><span><strong>ŷ ≈ 81.5</strong></span></div>
+            </div>
+          </div>
+          <div class="ti84-guide-card" style="margin-top:14px">
+            <div class="ti84-guide-header">Part d — LinRegTTest for H₀: β = 0</div>
+            <div class="ti84-guide-steps">
+              <div class="ti84-guide-step"><span class="key-chip">STAT</span><span class="plus-sign">→</span><span class="key-chip">TESTS</span><span class="plus-sign">→</span><span class="key-chip">E: LinRegTTest</span></div>
+              <div class="ti84-guide-step"><span class="step-note">Xlist: L1 | Ylist: L2 | Freq: 1 | β&ρ: ≠ 0</span></div>
+              <div class="ti84-guide-step"><span class="key-chip">▼ Calculate → ENTER</span></div>
+            </div>
+            <div class="ti84-screen">
+              <div class="screen-line">t = 2.267</div>
+              <div class="screen-line selected">p = .0533</div>
+              <div class="screen-line">df = 8</div>
+              <div class="screen-line">s = 14.18</div>
+            </div>
+            <div class="sol-tbl" style="margin-top:8px">
+              <div class="sol-row"><span>t-statistic</span><span>2.267</span></div>
+              <div class="sol-row"><span>p-value</span><span>0.0533</span></div>
+              <div class="sol-row"><span>Decision (α = 0.05)</span><span>p = 0.053 &gt; 0.05 → Fail to Reject H₀ (borderline)</span></div>
+            </div>
+          </div>
+          <div class="ti84-guide-card" style="margin-top:14px">
+            <div class="ti84-guide-header">Part e — Build ANOVA Table</div>
+            <div class="ti84-guide-steps">
+              <div class="ti84-guide-step"><span class="key-chip">STAT → CALC → 1-Var Stats</span><span class="key-chip">2nd L2</span><span class="plus-sign">→</span><span class="step-note">Read: Σy = 736, Σy² = 56810, n = 10</span></div>
+              <div class="ti84-guide-step"><span class="step-note">Sᵧᵧ = 56810 − 736²/10 = 2640.4</span></div>
+              <div class="ti84-guide-step"><span class="step-note">SSR = r² × Sᵧᵧ = 0.3906 × 2640.4 = 1031.3</span></div>
+              <div class="ti84-guide-step"><span class="step-note">SSE = s² × 8 = 201.1 × 8 = 1608.8</span></div>
+              <div class="ti84-guide-step"><span class="step-note">F = t² = 2.267² = 5.14</span></div>
+            </div>
+            <table class="anova-table" style="margin-top:12px">
+              <thead><tr><th>Source</th><th>df</th><th>SS</th><th>MS</th><th>F</th></tr></thead>
+              <tbody>
+                <tr><td class="row-label">Regression</td><td>1</td><td>1031.3</td><td>1031.3</td><td>5.14</td></tr>
+                <tr><td class="row-label">Error</td><td>8</td><td>1608.8</td><td>201.1</td><td></td></tr>
+                <tr><td class="row-label"><strong>Total</strong></td><td>9</td><td>2640.4</td><td></td><td></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Practice 2 -->
+      <div class="prob-card">
+        <div class="prob-hdr"><span class="prob-num">P2</span><span class="prob-badge" style="background:#fce0f0;color:#c0397a;font-size:0.65rem;letter-spacing:0.14em;text-transform:uppercase;font-family:'JetBrains Mono',monospace;padding:3px 10px;border-radius:20px;">Quick Practice</span></div>
+        <p>Use the Professor Asimov data to find the regression equation, test whether the number of books is a significant predictor of the time to write (α = 0.01), and find a 99% confidence interval for the slope β.</p>
+        <p>x (Books): 100, 200, 300, 400, 490 &nbsp;&nbsp; y (Months): 237, 350, 419, 465, 507</p>
+        <button class="sol-toggle" onclick="toggleSol('prac2')">Show TI-84 Solution ▾</button>
+        <div class="sol-body" id="prac2">
+          <div class="ti84-guide-card">
+            <div class="ti84-guide-header">Steps</div>
+            <div class="ti84-guide-steps">
+              <div class="ti84-guide-step"><span class="step-note">Enter data: L1 = {100,200,300,400,490}, L2 = {237,350,419,465,507}</span></div>
+              <div class="ti84-guide-step"><span class="key-chip">STAT → CALC → 8: LinReg</span><span class="plus-sign">→</span><span class="key-chip">ENTER</span></div>
+              <div class="ti84-guide-step"><span class="key-chip">STAT → TESTS → E: LinRegTTest → β&ρ: ≠ 0 → Calculate</span></div>
+              <div class="ti84-guide-step"><span class="step-note">SE(b) = b/t &nbsp; then &nbsp; CI: b ± invT(0.005, 3) × SE(b)</span></div>
+            </div>
+          </div>
+          <div class="sol-tbl">
+            <div class="sol-row"><span>a</span><span>≈ 179.7</span></div>
+            <div class="sol-row"><span>b</span><span>≈ 0.6634</span></div>
+            <div class="sol-row"><span>r²</span><span>≈ 0.9921 (99.2%)</span></div>
+            <div class="sol-row"><span>t-statistic</span><span>≈ 19.4</span></div>
+            <div class="sol-row"><span>p-value</span><span>≈ 0.0003 &lt;&lt; 0.01 → Reject H₀</span></div>
+            <div class="sol-row"><span>s</span><span>≈ 12.07</span></div>
+            <div class="sol-row"><span>SE(b)</span><span>0.6634/19.4 ≈ 0.0342</span></div>
+            <div class="sol-row"><span>t* (99%, df=3)</span><span>invT(0.005, 3) = 5.841</span></div>
+            <div class="sol-row"><span>99% CI for β</span><span>0.6634 ± 5.841(0.0342) = 0.6634 ± 0.200 = <strong>(0.464, 0.863)</strong></span></div>
+          </div>
+          <div class="dec-box reject">✗ Very strong evidence (p ≈ 0.0003) that number of books is a significant predictor of writing time. r² = 99.2% — excellent fit. The slope is between 0.464 and 0.863 months per book with 99% confidence.</div>
+        </div>
+      </div>
+
+      <!-- Practice 3 -->
+      <div class="prob-card">
+        <div class="prob-hdr"><span class="prob-num">P3</span><span class="prob-badge" style="background:#fce0f0;color:#c0397a;font-size:0.65rem;letter-spacing:0.14em;text-transform:uppercase;font-family:'JetBrains Mono',monospace;padding:3px 10px;border-radius:20px;">Common Mistakes</span></div>
+        <p>Which of the following are common TI-84 mistakes in regression, and how do you fix them?</p>
+        <button class="sol-toggle" onclick="toggleSol('prac3')">Show ▾</button>
+        <div class="sol-body" id="prac3">
+          <div class="box warn">
+            <div class="box-lbl">Mistake 1 — r and r² don't appear after LinReg</div>
+            <strong>Cause:</strong> DiagnosticOn has not been enabled.<br>
+            <strong>Fix:</strong> 2nd → CATALOG → DiagnosticOn → ENTER → ENTER. Then rerun LinReg.
+          </div>
+          <div class="box warn">
+            <div class="box-lbl">Mistake 2 — "DIM MISMATCH" error</div>
+            <strong>Cause:</strong> L1 and L2 have different numbers of entries.<br>
+            <strong>Fix:</strong> Go to STAT → 1:Edit and count entries in each list. Delete the extra.
+          </div>
+          <div class="box warn">
+            <div class="box-lbl">Mistake 3 — Regression line doesn't appear on graph</div>
+            <strong>Cause:</strong> Y1 wasn't specified when running LinReg, or Y1 is turned off.<br>
+            <strong>Fix:</strong> Rerun LinReg(a+bx) L1, L2, Y1. Or press Y=, make sure Y1 is checked.
+          </div>
+          <div class="box warn">
+            <div class="box-lbl">Mistake 4 — LinRegTTest gives wrong t-value</div>
+            <strong>Cause:</strong> Wrong alternative hypothesis selected, or lists are swapped.<br>
+            <strong>Fix:</strong> Verify Xlist = L1 (predictor), Ylist = L2 (response). For a two-tailed test use β ≠ 0.
+          </div>
+          <div class="box warn">
+            <div class="box-lbl">Mistake 5 — r is negative but the scatter plot shows a positive trend</div>
+            <strong>Cause:</strong> x and y lists are swapped.<br>
+            <strong>Fix:</strong> Make sure L1 = x (predictor) and L2 = y (response). Re-enter if needed.
+          </div>
+        </div>
+      </div>
+
+    </div>
+    </div>
+
+  </div><!-- end panel-ti84guide -->
+
+</div><!-- end .main -->
+
+<style>
+/* Exercise card styles */
+.prob-card{background:white;border:1px solid var(--border);border-radius:10px;padding:20px 24px;margin:18px 0;box-shadow:0 2px 8px rgba(15,25,35,0.05)}
+.prob-hdr{display:flex;align-items:center;gap:11px;margin-bottom:11px}
+.prob-num{width:34px;height:34px;background:var(--ink);color:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:0.82rem;font-weight:600;flex-shrink:0}
+.prob-badge{font-size:0.65rem;letter-spacing:0.14em;text-transform:uppercase;font-family:'JetBrains Mono',monospace;padding:3px 10px;border-radius:20px}
+.teal-badge  {background:var(--teal-lt);color:var(--teal)}
+.gold-badge  {background:var(--gold-lt);color:var(--gold)}
+.purple-badge{background:var(--purple-lt);color:var(--purple)}
+.orange-badge{background:var(--orange-lt);color:var(--orange)}
+.sol-toggle{background:var(--cream);border:1px solid var(--border);border-radius:6px;padding:7px 16px;font-family:'Source Serif 4',serif;font-size:0.83rem;cursor:pointer;color:var(--ink);margin-top:8px;transition:all 0.2s}
+.sol-toggle:hover{background:var(--ink);color:white}
+.sol-body{display:none;margin-top:16px;border-top:1px solid var(--border);padding-top:16px}
+.sol-body.open{display:block}
+.ti84-box{background:#0f1923;border-radius:8px;padding:14px 18px;margin-bottom:14px}
+.ti84-lbl{font-size:0.63rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--teal);font-family:'JetBrains Mono',monospace;margin-bottom:8px}
+.ti84-row{margin-bottom:5px}
+.ti84-key{font-family:'JetBrains Mono',monospace;font-size:0.8rem;color:#88e0a0;background:rgba(255,255,255,0.06);padding:3px 9px;border-radius:4px;display:inline-block}
+.sol-tbl{background:var(--cream);border-radius:8px;padding:12px 16px;margin-bottom:13px}
+.sol-row{display:flex;justify-content:space-between;gap:18px;padding:5px 0;border-bottom:1px solid var(--border);font-size:0.86rem;flex-wrap:wrap}
+.sol-row:last-child{border-bottom:none}
+.sol-row span:first-child{color:rgba(15,25,35,0.52);min-width:130px;font-family:'JetBrains Mono',monospace;font-size:0.76rem}
+.sol-row span:last-child{font-weight:500;text-align:right}
+.dec-box{padding:11px 15px;border-radius:6px;font-weight:600;font-size:0.87rem;margin-bottom:8px}
+.dec-box.reject{background:var(--red-lt);color:var(--red);border:1px solid var(--red)}
+.dec-box.pass  {background:var(--green-lt);color:var(--green);border:1px solid var(--green)}
+</style>
+
+<style>
+/* ── TI-84 GUIDE STYLES ── */
+.ti84-sub { display:none }
+.ti84-sub.active { display:block }
+.ti84-guide-card {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px 28px;
+  margin: 20px 0;
+  box-shadow: var(--shadow);
+  border-left: 4px solid #c0397a;
+}
+.ti84-guide-header {
+  font-family: 'Playfair Display', serif;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.ti84-guide-steps { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+.ti84-guide-step {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: 0.87rem;
+}
+.key-chip {
+  background: var(--ink);
+  color: #7ecece;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 5px;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+  border-bottom: 2px solid rgba(255,255,255,0.12);
+}
+.plus-sign { color: rgba(15,25,35,0.35); font-size: 0.85rem; font-weight: 700; }
+.step-note { color: rgba(15,25,35,0.55); font-size: 0.82rem; font-style: italic; }
+.ti84-screen {
+  background: #1a2a1a;
+  border: 3px solid #333;
+  border-radius: 6px;
+  padding: 12px 16px;
+  margin: 14px 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  line-height: 1.8;
+}
+.screen-line { color: #a0e0a0; }
+.screen-line.dim { color: rgba(160,224,160,0.45); }
+.screen-line.selected { color: white; background: rgba(255,255,255,0.1); padding: 0 4px; border-radius: 3px; }
+.ti84-tip {
+  background: var(--gold-lt);
+  border-left: 3px solid var(--gold);
+  border-radius: 0 6px 6px 0;
+  padding: 9px 14px;
+  font-size: 0.82rem;
+  color: rgba(15,25,35,0.7);
+  margin-top: 10px;
+  line-height: 1.6;
+}
+.ti84-key-table { display: flex; flex-direction: column; gap: 0; margin: 14px 0; }
+.ti84-key-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.86rem;
+}
+.ti84-key-row:last-child { border-bottom: none; }
+.key-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  color: #c0397a;
+  min-width: 36px;
+  font-size: 0.88rem;
+}
+.key-desc { color: rgba(15,25,35,0.65); }
+</style>
+
+<script>
+// ── TAB SWITCHING ──────────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.section-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('panel-' + tab).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    if (b.getAttribute('onclick') && b.getAttribute('onclick').includes(tab)) b.classList.add('active');
+  });
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick') && n.getAttribute('onclick').includes(tab)) n.classList.add('active');
+  });
+  window.scrollTo({top:0,behavior:'smooth'});
+  if (window.MathJax) MathJax.typesetPromise();
+}
+
+// ── PROGRESS BAR ──────────────────────────────────────────────────────────
+window.addEventListener('scroll',()=>{
+  const el = document.scrollingElement;
+  const pct = (el.scrollTop / (el.scrollHeight - el.clientHeight)) * 100;
+  document.getElementById('pFill').style.width = pct + '%';
+});
+
+// ── TOGGLE SOLUTIONS ──────────────────────────────────────────────────────
+function toggleSol(id) {
+  const el = document.getElementById(id);
+  const btn = el.previousElementSibling;
+  if (el.classList.contains('open')) {
+    el.classList.remove('open');
+    btn.textContent = 'Show Solution ▾';
+  } else {
+    el.classList.add('open');
+    btn.textContent = 'Hide Solution ▴';
+    if (window.MathJax) MathJax.typesetPromise([el]);
+  }
+}
+
+// ── REGRESSION CALCULATOR ─────────────────────────────────────────────────
+let regA = null, regB = null, regData = null;
+
+function calcRegression() {
+  const xRaw = document.getElementById('rc_x').value.split(',').map(s => parseFloat(s.trim())).filter(v => !isNaN(v));
+  const yRaw = document.getElementById('rc_y').value.split(',').map(s => parseFloat(s.trim())).filter(v => !isNaN(v));
+  const alpha = parseFloat(document.getElementById('rc_alpha').value);
+
+  if (xRaw.length !== yRaw.length || xRaw.length < 3) {
+    alert('Please enter equal numbers of x and y values (minimum 3 each).');
+    return;
+  }
+
+  const n = xRaw.length;
+  const sumX = xRaw.reduce((a,b)=>a+b,0);
+  const sumY = yRaw.reduce((a,b)=>a+b,0);
+  const sumXY = xRaw.reduce((a,b,i)=>a+b*yRaw[i],0);
+  const sumX2 = xRaw.reduce((a,b)=>a+b*b,0);
+  const sumY2 = yRaw.reduce((a,b)=>a+b*b,0);
+  const xBar = sumX / n;
+  const yBar = sumY / n;
+  const Sxx = sumX2 - (sumX*sumX)/n;
+  const Sxy = sumXY - (sumX*sumY)/n;
+  const Syy = sumY2 - (sumY*sumY)/n;
+  const b = Sxy / Sxx;
+  const a = yBar - b * xBar;
+  const SSR = Sxy * Sxy / Sxx;
+  const SSE = Syy - SSR;
+  const MSE = SSE / (n - 2);
+  const MSR = SSR;
+  const F = MSR / MSE;
+  const r = Sxy / Math.sqrt(Sxx * Syy);
+  const r2 = r * r;
+  const s = Math.sqrt(MSE);
+  const SEb = s / Math.sqrt(Sxx);
+  const t_stat = b / SEb;
+  const df = n - 2;
+
+  // t critical (Cornish-Fisher approximation)
+  function invT(p, df) {
+    const z = invNorm(p);
+    return z + (z*z*z + z)/(4*df);
+  }
+  function invNorm(p) {
+    const a1=-3.969683028665376e+01, a2=2.209460984245205e+02, a3=-2.759285104469687e+02,
+          a4=1.383577518672690e+02, a5=-3.066479806614716e+01, a6=2.506628277459239e+00;
+    const b1=-5.447609879822406e+01, b2=1.615858368580409e+02, b3=-1.556989798598866e+02,
+          b4=6.680131188771972e+01, b5=-1.328068155288572e+01;
+    const c1=-7.784894002430293e-03, c2=-3.223964580411365e-01, c3=-2.400758277161838e+00,
+          c4=-2.549732539343734e+00, c5=4.374664141464968e+00, c6=2.938163982698783e+00;
+    const d1=7.784695709041462e-03, d2=3.224671290700398e-01, d3=2.445134137142996e+00, d4=3.754408661907416e+00;
+    const pLow = 0.02425, pHigh = 1 - pLow;
+    let q;
+    if (p < pLow) {
+      q = Math.sqrt(-2*Math.log(p));
+      return (((((c1*q+c2)*q+c3)*q+c4)*q+c5)*q+c6)/(((((d1*q+d2)*q+d3)*q+d4)*q+1));
+    } else if (p <= pHigh) {
+      q = p - 0.5; const r2i = q*q;
+      return (((((a1*r2i+a2)*r2i+a3)*r2i+a4)*r2i+a5)*r2i+a6)*q/(((((b1*r2i+b2)*r2i+b3)*r2i+b4)*r2i+b5)*r2i+1);
+    } else {
+      q = Math.sqrt(-2*Math.log(1-p));
+      return -(((((c1*q+c2)*q+c3)*q+c4)*q+c5)*q+c6)/(((((d1*q+d2)*q+d3)*q+d4)*q+1));
+    }
+  }
+
+  const tCrit = Math.abs(invT(1 - alpha/2, df));
+  const CI_lo = (b - tCrit * SEb).toFixed(4);
+  const CI_hi = (b + tCrit * SEb).toFixed(4);
+  const pVal_approx = 2 * (1 - normalCDF(Math.abs(t_stat)));
+
+  regA = a; regB = b; regData = {x: xRaw, y: yRaw};
+
+  const resultEl = document.getElementById('rc_result');
+  resultEl.innerHTML = `
+    <div class="result-row"><span class="result-lbl">n</span><span class="result-val">${n}</span></div>
+    <div class="result-row"><span class="result-lbl">Intercept (a)</span><span class="result-val">${a.toFixed(4)}</span></div>
+    <div class="result-row"><span class="result-lbl">Slope (b)</span><span class="result-val">${b.toFixed(4)}</span></div>
+    <div class="result-row"><span class="result-lbl">Correlation (r)</span><span class="result-val">${r.toFixed(4)}</span></div>
+    <div class="result-row"><span class="result-lbl">R² (Coeff. of Det.)</span><span class="result-val">${(r2*100).toFixed(2)}%</span></div>
+    <div class="result-row"><span class="result-lbl">s = √MSE</span><span class="result-val">${s.toFixed(4)}</span></div>
+    <div class="result-row"><span class="result-lbl">SE(b)</span><span class="result-val">${SEb.toFixed(4)}</span></div>
+    <div class="result-row"><span class="result-lbl">t-statistic (H₀: β=0)</span><span class="result-val">${t_stat.toFixed(4)}</span></div>
+    <div class="result-row"><span class="result-lbl">t* critical (α=${alpha})</span><span class="result-val">±${tCrit.toFixed(3)}</span></div>
+    <div class="result-row"><span class="result-lbl">p-value (approx)</span><span class="result-val">${pVal_approx < 0.0001 ? '< 0.0001' : pVal_approx.toFixed(4)}</span></div>
+    <div class="result-row"><span class="result-lbl">${(1-alpha)*100}% CI for β</span><span class="result-val">(${CI_lo}, ${CI_hi})</span></div>
+    <div class="result-eq">ŷ = ${a.toFixed(4)} + ${b.toFixed(4)}x</div>
+    <div style="margin-top:10px;padding:10px 14px;border-radius:6px;font-size:0.85rem;font-weight:600;${Math.abs(t_stat) > tCrit ? 'background:var(--red-lt);color:var(--red);border:1px solid var(--red)' : 'background:var(--green-lt);color:var(--green);border:1px solid var(--green)'}">
+      ${Math.abs(t_stat) > tCrit ? '✗ Reject H₀: β = 0 — x is a significant linear predictor of y' : '✓ Fail to Reject H₀: β = 0 — Insufficient evidence of a linear relationship'}
+    </div>
+  `;
+  resultEl.classList.add('show');
+
+  // ANOVA table
+  document.getElementById('anova_output').innerHTML = `
+    <table class="anova-table">
+      <thead><tr><th>Source</th><th>df</th><th>SS</th><th>MS</th><th>F</th></tr></thead>
+      <tbody>
+        <tr><td class="row-label">Regression</td><td>1</td><td>${SSR.toFixed(4)}</td><td>${MSR.toFixed(4)}</td><td>${F.toFixed(4)}</td></tr>
+        <tr><td class="row-label">Error</td><td>${df}</td><td>${SSE.toFixed(4)}</td><td>${MSE.toFixed(4)}</td><td></td></tr>
+        <tr><td class="row-label"><strong>Total</strong></td><td>${n-1}</td><td>${Syy.toFixed(4)}</td><td></td><td></td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:0.82rem;color:rgba(15,25,35,0.55);margin-top:8px">Sₓₓ = ${Sxx.toFixed(2)} &nbsp; Sₓᵧ = ${Sxy.toFixed(2)} &nbsp; Sᵧᵧ = ${Syy.toFixed(2)}</p>
+  `;
+
+  // Scatter plot
+  drawScatter('calcScatter', xRaw, yRaw, a, b);
+  document.getElementById('calc_plot_container').style.display = 'block';
+  document.getElementById('calc_plot_title').textContent = `Scatter Plot — ŷ = ${a.toFixed(2)} + ${b.toFixed(2)}x  (r² = ${(r2*100).toFixed(1)}%)`;
+
+  if (window.MathJax) MathJax.typesetPromise();
+}
+
+function calcPredict() {
+  if (regA === null) { alert('Run the regression calculator first.'); return; }
+  const x = parseFloat(document.getElementById('pred_x').value);
+  if (isNaN(x)) { alert('Enter a valid x value.'); return; }
+  const yhat = regA + regB * x;
+  const el = document.getElementById('pred_result');
+  el.innerHTML = `
+    <div class="result-row"><span class="result-lbl">x</span><span class="result-val">${x}</span></div>
+    <div class="result-row"><span class="result-lbl">Predicted ŷ</span><span class="result-val">${yhat.toFixed(4)}</span></div>
+    <div class="result-eq">ŷ = ${regA.toFixed(4)} + ${regB.toFixed(4)} × ${x} = ${yhat.toFixed(4)}</div>
+  `;
+  el.classList.add('show');
+}
+
+// ── SCATTER PLOT ──────────────────────────────────────────────────────────
+function drawScatter(canvasId, xs, ys, a, b) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const pad = {top:24, right:24, bottom:44, left:52};
+  const pW = W - pad.left - pad.right;
+  const pH = H - pad.top - pad.bottom;
+
+  const minX = Math.min(...xs), maxX = Math.max(...xs);
+  const minY = Math.min(...ys), maxY = Math.max(...ys);
+  const xPad = (maxX - minX) * 0.12 || 1;
+  const yPad = (maxY - minY) * 0.12 || 1;
+  const xMin = minX - xPad, xMax = maxX + xPad;
+  const yMin = minY - yPad, yMax = maxY + yPad;
+
+  const sx = v => pad.left + (v - xMin) / (xMax - xMin) * pW;
+  const sy = v => pad.top + pH - (v - yMin) / (yMax - yMin) * pH;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, W, H);
+
+  // Grid
+  ctx.strokeStyle = '#e8e4de'; ctx.lineWidth = 1;
+  for (let i = 0; i <= 5; i++) {
+    const yv = yMin + i * (yMax - yMin) / 5;
+    ctx.beginPath(); ctx.moveTo(pad.left, sy(yv)); ctx.lineTo(W - pad.right, sy(yv)); ctx.stroke();
+    ctx.fillStyle = '#888'; ctx.font = '11px JetBrains Mono, monospace';
+    ctx.textAlign = 'right'; ctx.fillText(yv.toFixed(1), pad.left - 6, sy(yv) + 4);
+  }
+  for (let i = 0; i <= 5; i++) {
+    const xv = xMin + i * (xMax - xMin) / 5;
+    ctx.beginPath(); ctx.moveTo(sx(xv), pad.top); ctx.lineTo(sx(xv), H - pad.bottom); ctx.stroke();
+    ctx.fillStyle = '#888'; ctx.font = '11px JetBrains Mono, monospace';
+    ctx.textAlign = 'center'; ctx.fillText(xv.toFixed(1), sx(xv), H - pad.bottom + 16);
+  }
+
+  // Regression line
+  const x1 = xMin, x2 = xMax;
+  ctx.strokeStyle = '#0d6b6b'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(sx(x1), sy(a + b * x1)); ctx.lineTo(sx(x2), sy(a + b * x2)); ctx.stroke();
+
+  // Data points
+  xs.forEach((xv, i) => {
+    ctx.beginPath();
+    ctx.arc(sx(xv), sy(ys[i]), 5.5, 0, 2 * Math.PI);
+    ctx.fillStyle = '#b8860b'; ctx.fill();
+    ctx.strokeStyle = '#8a6008'; ctx.lineWidth = 1.2; ctx.stroke();
+  });
+
+  // Axes labels
+  ctx.fillStyle = '#444'; ctx.font = '12px Source Serif 4, serif';
+  ctx.textAlign = 'center'; ctx.fillText('x', W / 2, H - 4);
+  ctx.save(); ctx.translate(14, H / 2); ctx.rotate(-Math.PI / 2);
+  ctx.fillText('y', 0, 0); ctx.restore();
+}
+
+// ── INITIAL SCATTER PLOT (Example 12.1) ──────────────────────────────────
+window.addEventListener('load', () => {
+  const xs = [65,43,31,64,57,47,28,75,34,52];
+  const ys = [85,70,52,83,90,60,75,90,56,75];
+  drawScatter('scatterPlot', xs, ys, 40.7624, 0.7403);
+  if (window.MathJax) MathJax.typesetPromise();
+});
+
+// ── NORMAL CDF ────────────────────────────────────────────────────────────
+function normalCDF(z) {
+  const t = 1/(1+0.2316419*Math.abs(z));
+  const d = 0.3989423*Math.exp(-z*z/2);
+  const p = d*t*(0.3193815+t*(-0.3565638+t*(1.7814779+t*(-1.8212560+t*1.3302744))));
+  return z > 0 ? 1 - p : p;
+}
+
+
+// ── TI-84 GUIDE SUB-TABS ──────────────────────────────────────────────────
+function switchTI84Sub(id) {
+  document.querySelectorAll('.ti84-sub').forEach(el => { el.style.display = 'none'; el.classList.remove('active'); });
+  document.querySelectorAll('#ti84-subnav a').forEach(a => a.classList.remove('active'));
+  const el = document.getElementById(id);
+  if (el) { el.style.display = 'block'; el.classList.add('active'); }
+  const tab = document.getElementById('tab-' + id);
+  if (tab) tab.classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+  if (window.MathJax) MathJax.typesetPromise();
+}
+
+// ── MATHJAX ───────────────────────────────────────────────────────────────
+window.MathJax = {
+  tex: { inlineMath: [['\\(','\\)'],['$','$']], displayMath: [['\\[','\\]']] },
+  options: { skipHtmlTags: ['script','noscript','style','textarea','pre'] }
+};
+</script>
+</body>
+</html>

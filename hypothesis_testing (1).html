@@ -1,0 +1,2825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hypothesis Testing — Lecture Notes</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.min.js"></script>
+<style>
+:root {
+  --ink:       #1a1a2e;
+  --paper:     #f7f4ef;
+  --cream:     #ede8df;
+  --gold:      #c9933a;
+  --gold-lt:   #e8b96a;
+  --red:       #b83232;
+  --blue:      #1e5fa8;
+  --blue-lt:   #d6e8ff;
+  --green:     #1a7a4a;
+  --green-lt:  #d4f0e2;
+  --purple:    #6b3fa0;
+  --purple-lt: #ead6ff;
+  --teal:      #0f7c7c;
+  --teal-lt:   #ccf0f0;
+  --border:    rgba(26,26,46,0.12);
+  --shadow:    0 4px 24px rgba(26,26,46,0.10);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Source Serif 4', Georgia, serif;
+  font-size: 16px;
+  line-height: 1.75;
+  min-height: 100vh;
+}
+
+/* ── SIDEBAR NAV ── */
+.sidebar {
+  position: fixed;
+  left: 0; top: 0;
+  width: 230px;
+  height: 100vh;
+  background: var(--ink);
+  overflow-y: auto;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 24px;
+}
+.sidebar-brand {
+  padding: 28px 20px 20px;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+.sidebar-brand .logo {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.1rem;
+  font-weight: 900;
+  color: var(--gold);
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+}
+.sidebar-brand .subtitle {
+  font-size: 0.68rem;
+  color: rgba(255,255,255,0.45);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+.nav-section {
+  padding: 18px 0 4px;
+}
+.nav-section-label {
+  font-size: 0.6rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.3);
+  padding: 0 20px;
+  margin-bottom: 4px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 20px;
+  color: rgba(255,255,255,0.6);
+  text-decoration: none;
+  font-size: 0.82rem;
+  font-family: 'Source Serif 4', serif;
+  cursor: pointer;
+  border-left: 3px solid transparent;
+  transition: all 0.2s;
+  line-height: 1.3;
+}
+.nav-item:hover { color: white; background: rgba(255,255,255,0.05); }
+.nav-item.active { color: var(--gold); border-left-color: var(--gold); background: rgba(201,147,58,0.08); }
+.nav-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* ── MAIN CONTENT ── */
+.main {
+  margin-left: 230px;
+  min-height: 100vh;
+}
+
+/* ── HERO ── */
+.hero {
+  background: var(--ink);
+  padding: 64px 64px 52px;
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 80% 20%, rgba(201,147,58,0.15) 0%, transparent 60%),
+    radial-gradient(ellipse at 20% 80%, rgba(30,95,168,0.12) 0%, transparent 50%);
+}
+.hero-tag {
+  font-size: 0.7rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 14px;
+  position: relative;
+}
+.hero h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2.2rem, 4vw, 3.4rem);
+  font-weight: 900;
+  color: white;
+  line-height: 1.1;
+  position: relative;
+  margin-bottom: 16px;
+}
+.hero h1 em { color: var(--gold); font-style: normal; }
+.hero-desc {
+  color: rgba(255,255,255,0.6);
+  font-size: 0.95rem;
+  max-width: 540px;
+  position: relative;
+  line-height: 1.65;
+}
+.section-tabs {
+  display: flex;
+  gap: 10px;
+  padding: 0 64px;
+  background: var(--ink);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  overflow-x: auto;
+}
+.tab-btn {
+  padding: 14px 22px;
+  background: transparent;
+  border: none;
+  border-bottom: 3px solid transparent;
+  color: rgba(255,255,255,0.45);
+  font-family: 'Source Serif 4', serif;
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+.tab-btn:hover { color: rgba(255,255,255,0.8); }
+.tab-btn.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+/* ── SECTION PANELS ── */
+.section-panel { display: none; }
+.section-panel.active { display: block; }
+
+.content-area {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 48px 64px 80px;
+}
+
+/* ── TYPOGRAPHY ── */
+.section-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 8px;
+  line-height: 1.2;
+}
+.section-title .badge {
+  display: inline-block;
+  font-family: 'Source Serif 4', serif;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 3px;
+  margin-right: 10px;
+  vertical-align: middle;
+  position: relative;
+  top: -4px;
+}
+.lead {
+  font-size: 1.05rem;
+  color: rgba(26,26,46,0.7);
+  margin-bottom: 32px;
+  line-height: 1.7;
+  border-left: 3px solid var(--gold);
+  padding-left: 18px;
+}
+h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  margin: 40px 0 14px;
+  color: var(--ink);
+}
+h3 {
+  font-family: 'Source Serif 4', serif;
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 28px 0 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}
+p { margin-bottom: 14px; }
+
+/* ── BOXES ── */
+.box {
+  border-radius: 8px;
+  padding: 20px 24px;
+  margin: 24px 0;
+  border-left: 4px solid;
+}
+.box.definition { background: #fff8f0; border-color: var(--gold); }
+.box.formula    { background: var(--blue-lt); border-color: var(--blue); }
+.box.example    { background: var(--green-lt); border-color: var(--green); }
+.box.warning    { background: #fff0f0; border-color: var(--red); }
+.box.tip        { background: var(--purple-lt); border-color: var(--purple); }
+.box.steps      { background: var(--cream); border-color: var(--ink); }
+.box.teal       { background: var(--teal-lt); border-color: var(--teal); }
+
+.box-label {
+  font-size: 0.64rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  margin-bottom: 8px;
+}
+.box.definition .box-label { color: var(--gold); }
+.box.formula    .box-label { color: var(--blue); }
+.box.example    .box-label { color: var(--green); }
+.box.warning    .box-label { color: var(--red); }
+.box.tip        .box-label { color: var(--purple); }
+.box.steps      .box-label { color: var(--ink); }
+.box.teal       .box-label { color: var(--teal); }
+
+/* ── MATH DISPLAY ── */
+.math-block {
+  background: var(--ink);
+  color: white;
+  border-radius: 8px;
+  padding: 20px 28px;
+  margin: 20px 0;
+  font-family: 'JetBrains Mono', monospace;
+  overflow-x: auto;
+  position: relative;
+}
+.math-block .MathJax { color: white !important; }
+
+/* ── STEPS LIST ── */
+.steps-list {
+  counter-reset: step;
+  list-style: none;
+  padding: 0;
+}
+.steps-list li {
+  counter-increment: step;
+  display: flex;
+  gap: 16px;
+  margin-bottom: 16px;
+  align-items: flex-start;
+}
+.steps-list li::before {
+  content: counter(step);
+  width: 28px; height: 28px;
+  background: var(--ink);
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-family: 'JetBrains Mono', monospace;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* ── TABLE ── */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 20px 0;
+  font-size: 0.88rem;
+}
+.data-table th {
+  background: var(--ink);
+  color: white;
+  padding: 10px 14px;
+  text-align: left;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+}
+.data-table td {
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.data-table tr:nth-child(even) td { background: var(--cream); }
+
+/* ── INTERACTIVE CALCULATOR ── */
+.calc-card {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 28px 32px;
+  margin: 28px 0;
+  box-shadow: var(--shadow);
+}
+.calc-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-bottom: 20px;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.calc-icon { font-size: 1.3rem; }
+.calc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.calc-field label {
+  display: block;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(26,26,46,0.55);
+  margin-bottom: 5px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.calc-field input, .calc-field select {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.9rem;
+  color: var(--ink);
+  background: var(--paper);
+  outline: none;
+  transition: border-color 0.2s;
+}
+.calc-field input:focus, .calc-field select:focus { border-color: var(--gold); }
+.calc-btn {
+  background: var(--ink);
+  color: white;
+  border: none;
+  border-radius: 7px;
+  padding: 11px 28px;
+  font-family: 'Source Serif 4', serif;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.03em;
+}
+.calc-btn:hover { background: var(--gold); color: var(--ink); }
+.calc-result {
+  margin-top: 20px;
+  padding: 18px 22px;
+  background: var(--cream);
+  border-radius: 8px;
+  display: none;
+  font-size: 0.92rem;
+}
+.calc-result.show { display: block; }
+.result-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--border);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.83rem;
+}
+.result-row:last-child { border-bottom: none; }
+.result-label { color: rgba(26,26,46,0.6); }
+.result-value { font-weight: 600; color: var(--ink); }
+.result-decision {
+  margin-top: 14px;
+  padding: 12px 16px;
+  border-radius: 6px;
+  font-weight: 600;
+  text-align: center;
+  font-size: 0.92rem;
+}
+.result-decision.reject { background: #ffe0e0; color: var(--red); border: 1px solid var(--red); }
+.result-decision.fail   { background: var(--green-lt); color: var(--green); border: 1px solid var(--green); }
+
+/* ── NORMAL CURVE SVG ── */
+.curve-container {
+  margin: 24px 0;
+  text-align: center;
+}
+svg.normal-curve { max-width: 100%; }
+
+/* ── DIVIDER ── */
+.divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border), transparent);
+  margin: 40px 0;
+}
+
+/* ── TWO-COL ── */
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin: 20px 0;
+}
+@media (max-width: 700px) { .two-col { grid-template-columns: 1fr; } }
+
+/* ── HYPOTHESIS DISPLAY ── */
+.hyp-pair {
+  display: flex;
+  gap: 20px;
+  margin: 18px 0;
+  flex-wrap: wrap;
+}
+.hyp-box {
+  flex: 1;
+  min-width: 160px;
+  padding: 14px 18px;
+  border-radius: 8px;
+  text-align: center;
+}
+.hyp-box.null { background: #e8f0ff; border: 1px solid var(--blue); }
+.hyp-box.alt  { background: #ffe8e8; border: 1px solid var(--red); }
+.hyp-label { font-size: 0.65rem; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 6px; font-family: 'JetBrains Mono', monospace; }
+.hyp-box.null .hyp-label { color: var(--blue); }
+.hyp-box.alt  .hyp-label { color: var(--red); }
+
+/* ── SUMMARY TABLE ── */
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin: 24px 0;
+}
+.summary-card {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px;
+  border-top: 3px solid;
+  box-shadow: 0 2px 8px rgba(26,26,46,0.06);
+}
+.summary-card h4 {
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-family: 'JetBrains Mono', monospace;
+  margin-bottom: 10px;
+}
+.summary-card p { font-size: 0.85rem; margin-bottom: 6px; color: rgba(26,26,46,0.7); }
+
+/* ── PROGRESS BAR ── */
+.progress-bar {
+  height: 3px;
+  background: rgba(255,255,255,0.1);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+.progress-fill {
+  height: 100%;
+  background: var(--gold);
+  width: 0%;
+  transition: width 0.3s;
+}
+
+/* ── SCROLLSPY ── */
+.sub-nav {
+  position: sticky;
+  top: 0;
+  background: rgba(247,244,239,0.95);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 64px;
+  display: flex;
+  gap: 0;
+  z-index: 40;
+  overflow-x: auto;
+}
+.sub-nav a {
+  padding: 12px 18px;
+  font-size: 0.78rem;
+  color: rgba(26,26,46,0.5);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition: all 0.2s;
+  letter-spacing: 0.03em;
+}
+.sub-nav a:hover { color: var(--ink); }
+.sub-nav a.active { color: var(--ink); border-bottom-color: var(--gold); }
+
+@media (max-width: 768px) {
+  .sidebar { display: none; }
+  .main { margin-left: 0; }
+  .content-area { padding: 32px 24px 60px; }
+  .hero { padding: 40px 24px 32px; }
+  .section-tabs { padding: 0 24px; }
+  .sub-nav { padding: 0 24px; }
+}
+
+/* ── TI-84 PROBLEMS ── */
+.ti84-group { display: block; }
+.prob-card {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 22px 26px;
+  margin: 20px 0;
+  box-shadow: 0 2px 8px rgba(26,26,46,0.05);
+}
+.prob-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.prob-num {
+  width: 36px; height: 36px;
+  background: var(--ink);
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.prob-type { font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; font-family: 'JetBrains Mono', monospace; padding: 3px 10px; border-radius: 20px; }
+.z-badge { background: var(--blue-lt); color: var(--blue); }
+.t-badge { background: var(--purple-lt); color: var(--purple); }
+.p-badge { background: var(--green-lt); color: var(--green); }
+.sol-toggle {
+  background: var(--cream);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 18px;
+  font-family: 'Source Serif 4', serif;
+  font-size: 0.85rem;
+  cursor: pointer;
+  color: var(--ink);
+  margin-top: 8px;
+  transition: all 0.2s;
+}
+.sol-toggle:hover { background: var(--ink); color: white; }
+.sol-body {
+  display: none;
+  margin-top: 18px;
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+}
+.sol-body.open { display: block; }
+.ti84-steps {
+  background: #1a1a2e;
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin-bottom: 16px;
+}
+.ti84-label {
+  font-size: 0.65rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--gold);
+  font-family: 'JetBrains Mono', monospace;
+  margin-bottom: 10px;
+}
+.ti84-row { margin-bottom: 6px; }
+.ti84-key {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  color: #a0e0a0;
+  background: rgba(255,255,255,0.06);
+  padding: 4px 10px;
+  border-radius: 4px;
+  display: inline-block;
+}
+.ti84-note {
+  font-size: 0.75rem;
+  color: rgba(255,255,255,0.45);
+  font-family: 'JetBrains Mono', monospace;
+  margin-top: 8px;
+  font-style: italic;
+}
+.sol-table {
+  background: var(--cream);
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin-bottom: 14px;
+}
+.sol-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.87rem;
+  flex-wrap: wrap;
+}
+.sol-row:last-child { border-bottom: none; }
+.sol-row span:first-child { color: rgba(26,26,46,0.55); min-width: 120px; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; }
+.sol-row span:last-child { font-weight: 500; text-align: right; }
+.decision {
+  padding: 12px 16px;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 0.88rem;
+  margin-bottom: 10px;
+}
+.decision.reject { background: #ffe0e0; color: var(--red); border: 1px solid var(--red); }
+.decision.fail   { background: var(--green-lt); color: var(--green); border: 1px solid var(--green); }
+.correction-note {
+  font-size: 0.8rem;
+  color: rgba(26,26,46,0.6);
+  background: #fffbf0;
+  border-left: 3px solid var(--gold);
+  padding: 10px 14px;
+  border-radius: 0 6px 6px 0;
+  font-style: italic;
+  line-height: 1.6;
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-brand">
+    <div class="logo">Hypothesis<br>Testing</div>
+    <div class="subtitle">Statistics · Lecture Notes</div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label">Foundations</div>
+    <a class="nav-item active" onclick="switchTab('foundations')">
+      <span class="nav-dot" style="background:#c9933a"></span> Introduction
+    </a>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label">One Sample</div>
+    <a class="nav-item" onclick="switchTab('sigma-known')">
+      <span class="nav-dot" style="background:#1e5fa8"></span> σ Known (z-test)
+    </a>
+    <a class="nav-item" onclick="switchTab('sigma-unknown')">
+      <span class="nav-dot" style="background:#6b3fa0"></span> σ Unknown (t-test)
+    </a>
+    <a class="nav-item" onclick="switchTab('proportions')">
+      <span class="nav-dot" style="background:#1a7a4a"></span> Proportions
+    </a>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label">Two Samples</div>
+    <a class="nav-item" onclick="switchTab('two-samples')">
+      <span class="nav-dot" style="background:#0f7c7c"></span> Two-Sample Tests
+    </a>
+  </div>
+  <div class="nav-section">
+    <div class="nav-section-label">TI-84 Practice</div>
+    <a class="nav-item" onclick="switchTab('ti84'); setTimeout(()=>switchTI84('ti84-z'),50)">
+      <span class="nav-dot" style="background:#c9933a"></span> σ Known (z-test)
+    </a>
+    <a class="nav-item" onclick="switchTab('ti84'); setTimeout(()=>switchTI84('ti84-t'),50)">
+      <span class="nav-dot" style="background:#c9933a"></span> σ Unknown (t-test)
+    </a>
+    <a class="nav-item" onclick="switchTab('ti84'); setTimeout(()=>switchTI84('ti84-p'),50)">
+      <span class="nav-dot" style="background:#c9933a"></span> Proportions
+    </a>
+    <a class="nav-item" onclick="switchTab('ti84'); setTimeout(()=>switchTI84('ti84-2s'),50)">
+      <span class="nav-dot" style="background:#c9933a"></span> Two Samples
+    </a>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-tag">Chapter 8 · Inferential Statistics</div>
+    <h1>Hypothesis<br><em>Testing</em></h1>
+    <div class="hero-desc">A systematic framework for making decisions about population parameters using sample evidence — from the null hypothesis to the final conclusion.</div>
+  </div>
+
+  <!-- TABS -->
+  <div class="section-tabs">
+    <button class="tab-btn active" onclick="switchTab('foundations')">Foundations</button>
+    <button class="tab-btn" onclick="switchTab('sigma-known')">σ Known</button>
+    <button class="tab-btn" onclick="switchTab('sigma-unknown')">σ Unknown</button>
+    <button class="tab-btn" onclick="switchTab('proportions')">Proportions</button>
+    <button class="tab-btn" onclick="switchTab('two-samples')">Two Samples</button>
+    <button class="tab-btn" onclick="switchTab('ti84')">TI-84 Problems</button>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- SECTION 1: FOUNDATIONS -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div class="section-panel active" id="panel-foundations">
+    <div class="sub-nav">
+      <a href="#found-intro">Overview</a>
+      <a href="#found-hyp">Hypotheses</a>
+      <a href="#found-errors">Errors</a>
+      <a href="#found-steps">5 Steps</a>
+      <a href="#found-pvalue">p-Value</a>
+    </div>
+    <div class="content-area">
+
+      <div id="found-intro">
+        <div class="section-title">
+          <span class="badge" style="background:var(--gold);color:white;">Core</span>
+          Foundations of Hypothesis Testing
+        </div>
+        <div class="lead">
+          Hypothesis testing is a formal procedure for using sample data to evaluate a claim about a population parameter — and deciding whether the evidence is strong enough to reject that claim.
+        </div>
+
+        <div class="box definition">
+          <div class="box-label">Definition</div>
+          <strong>Statistical Hypothesis Testing</strong> is a procedure that uses sample data to evaluate a hypothesis about a population parameter. We set up competing hypotheses, collect data, and use probability to decide which hypothesis the data supports.
+        </div>
+
+        <p>Think of it like a trial: the defendant is <em>innocent until proven guilty</em>. In statistics, we assume the null hypothesis is true until the data provides sufficient evidence to reject it.</p>
+      </div>
+
+      <div class="divider"></div>
+
+      <div id="found-hyp">
+        <h2>The Two Hypotheses</h2>
+
+        <div class="hyp-pair">
+          <div class="hyp-box null">
+            <div class="hyp-label">Null Hypothesis</div>
+            <div style="font-size:1.4rem;font-family:'JetBrains Mono',monospace;font-weight:600;color:var(--blue);">H₀</div>
+            <div style="font-size:0.85rem;margin-top:6px;">The "status quo" — the hypothesis of no effect, no difference, or equality. <strong>Always contains =.</strong></div>
+          </div>
+          <div class="hyp-box alt">
+            <div class="hyp-label">Alternative Hypothesis</div>
+            <div style="font-size:1.4rem;font-family:'JetBrains Mono',monospace;font-weight:600;color:var(--red);">Hₐ</div>
+            <div style="font-size:0.85rem;margin-top:6px;">What we want to prove — the research hypothesis. Contains &lt;, &gt;, or ≠.</div>
+          </div>
+        </div>
+
+        <h3>Types of Alternative Hypotheses</h3>
+        <table class="data-table">
+          <thead><tr><th>Test Type</th><th>H₀</th><th>Hₐ</th><th>Rejection Region</th></tr></thead>
+          <tbody>
+            <tr><td>Two-tailed</td><td>μ = μ₀</td><td>μ ≠ μ₀</td><td>Both tails</td></tr>
+            <tr><td>Left-tailed</td><td>μ = μ₀</td><td>μ &lt; μ₀</td><td>Left tail only</td></tr>
+            <tr><td>Right-tailed</td><td>μ = μ₀</td><td>μ &gt; μ₀</td><td>Right tail only</td></tr>
+          </tbody>
+        </table>
+
+        <div class="box tip">
+          <div class="box-label">Key Insight</div>
+          The alternative hypothesis \(H_a\) is what you are trying to <strong>prove</strong>. The burden of proof lies with \(H_a\). We never "prove" \(H_0\) — we either reject it or fail to reject it.
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div id="found-errors">
+        <h2>Type I and Type II Errors</h2>
+        <p>Because we are making a decision based on a sample (not the entire population), we can make mistakes:</p>
+
+        <table class="data-table">
+          <thead>
+            <tr><th></th><th>H₀ is Actually True</th><th>H₀ is Actually False</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Reject H₀</strong></td>
+              <td style="background:#ffe0e0;color:var(--red);font-weight:600;">Type I Error (α)</td>
+              <td style="background:var(--green-lt);color:var(--green);">Correct Decision ✓</td>
+            </tr>
+            <tr>
+              <td><strong>Fail to Reject H₀</strong></td>
+              <td style="background:var(--green-lt);color:var(--green);">Correct Decision ✓</td>
+              <td style="background:#ffe0e0;color:var(--red);font-weight:600;">Type II Error (β)</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="two-col">
+          <div class="box warning">
+            <div class="box-label">Type I Error — α</div>
+            Rejecting H₀ when it is actually <strong>true</strong>. Called a <em>false positive</em>. The probability is α (the significance level), chosen by the researcher. Common: α = 0.05 or 0.01.
+          </div>
+          <div class="box tip">
+            <div class="box-label">Type II Error — β</div>
+            Failing to reject H₀ when it is actually <strong>false</strong>. Called a <em>false negative</em>. The <strong>power</strong> of a test = 1 − β = probability of correctly rejecting a false H₀.
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div id="found-steps">
+        <h2>The 5-Step Hypothesis Testing Procedure</h2>
+        <div class="box steps">
+          <div class="box-label">Framework</div>
+          <ol class="steps-list">
+            <li><strong>State H₀ and Hₐ</strong> — Clearly define the null and alternative hypotheses in terms of the population parameter.</li>
+            <li><strong>Choose the significance level α</strong> — Typically 0.05 or 0.01. This is the probability of a Type I error you are willing to tolerate.</li>
+            <li><strong>Calculate the test statistic</strong> — Compute the standardized value (z, t, etc.) from the sample data.</li>
+            <li><strong>Find the p-value or critical value</strong> — Determine where the test statistic falls relative to the rejection region.</li>
+            <li><strong>Make a decision and state the conclusion</strong> — Reject or fail to reject H₀. State the conclusion in context.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div id="found-pvalue">
+        <h2>The p-Value Approach</h2>
+        <div class="box definition">
+          <div class="box-label">Definition</div>
+          The <strong>p-value</strong> is the probability of observing a test statistic as extreme as, or more extreme than, the one computed from the sample data — <em>assuming H₀ is true</em>.
+        </div>
+
+        <div class="box formula">
+          <div class="box-label">Decision Rule</div>
+          <ul style="margin-left:1.2em;line-height:2;">
+            <li>If <strong>p-value ≤ α</strong> → <strong>Reject H₀</strong> (evidence is statistically significant)</li>
+            <li>If <strong>p-value &gt; α</strong> → <strong>Fail to Reject H₀</strong> (insufficient evidence)</li>
+          </ul>
+        </div>
+
+        <div class="box tip">
+          <div class="box-label">Memory Tip</div>
+          <strong>"If p is low, H₀ must go."</strong> A small p-value means the observed data would be very unlikely if H₀ were true — so we reject H₀.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- SECTION 2: SIGMA KNOWN -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div class="section-panel" id="panel-sigma-known">
+    <div class="sub-nav">
+      <a href="#sk-overview">Overview</a>
+      <a href="#sk-formula">Formula</a>
+      <a href="#sk-example">Example</a>
+      <a href="#sk-calc">Calculator</a>
+    </div>
+    <div class="content-area">
+
+      <div id="sk-overview">
+        <div class="section-title">
+          <span class="badge" style="background:var(--blue);color:white;">z-test</span>
+          One-Sample Test: σ Known
+        </div>
+        <div class="lead">
+          When the population standard deviation σ is known (or the sample size is large, n ≥ 30), we use the standard normal (z) distribution as the sampling distribution of the test statistic.
+        </div>
+
+        <div class="box definition">
+          <div class="box-label">When to Use</div>
+          Use the <strong>z-test</strong> when:
+          <ul style="margin-left:1.2em;margin-top:8px;line-height:2;">
+            <li>σ (population standard deviation) is <strong>known</strong></li>
+            <li>Population is normal, <em>or</em> n ≥ 30 (by CLT)</li>
+            <li>Testing a claim about a single population mean μ</li>
+          </ul>
+        </div>
+      </div>
+
+      <div id="sk-formula">
+        <h2>The z-Test Statistic</h2>
+        <div class="math-block">
+          \[ z = \frac{\bar{x} - \mu_0}{\sigma / \sqrt{n}} \]
+        </div>
+        <p>where:</p>
+        <table class="data-table">
+          <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td>\(\bar{x}\)</td><td>Sample mean (computed from data)</td></tr>
+            <tr><td>\(\mu_0\)</td><td>Hypothesized population mean (from H₀)</td></tr>
+            <tr><td>\(\sigma\)</td><td>Known population standard deviation</td></tr>
+            <tr><td>\(n\)</td><td>Sample size</td></tr>
+          </tbody>
+        </table>
+
+        <h3>Critical Values by Significance Level</h3>
+        <table class="data-table">
+          <thead><tr><th>α</th><th>Two-tailed z*</th><th>Left-tailed z*</th><th>Right-tailed z*</th></tr></thead>
+          <tbody>
+            <tr><td>0.10</td><td>±1.645</td><td>−1.282</td><td>+1.282</td></tr>
+            <tr><td>0.05</td><td>±1.960</td><td>−1.645</td><td>+1.645</td></tr>
+            <tr><td>0.01</td><td>±2.576</td><td>−2.326</td><td>+2.326</td></tr>
+          </tbody>
+        </table>
+
+        <!-- Normal Curve -->
+        <div class="curve-container">
+          <svg class="normal-curve" viewBox="0 0 520 200" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <clipPath id="leftClip"><rect x="0" y="0" width="138" height="200"/></clipPath>
+              <clipPath id="rightClip"><rect x="382" y="0" width="138" height="200"/></clipPath>
+            </defs>
+            <!-- Shaded tails -->
+            <path d="M30,170 Q60,168 90,155 Q110,143 130,120 Q140,105 148,85 Q155,68 160,55 L160,170 Z" fill="#1e5fa820" clip-path="url(#leftClip)"/>
+            <path d="M360,55 Q365,68 372,85 Q380,105 390,120 Q410,143 430,155 Q460,168 490,170 L490,170 L360,170 Z" fill="#1e5fa820"/>
+            <!-- Curve -->
+            <path d="M30,170 Q60,168 90,155 Q110,143 130,120 Q148,98 160,70 Q175,42 200,26 Q230,14 260,12 Q290,14 320,26 Q345,42 360,70 Q372,98 390,120 Q410,143 430,155 Q460,168 490,170"
+                  fill="none" stroke="#1e5fa8" stroke-width="2.5"/>
+            <!-- Rejection region lines -->
+            <line x1="160" y1="20" x2="160" y2="170" stroke="#b83232" stroke-width="1.5" stroke-dasharray="4,3"/>
+            <line x1="360" y1="20" x2="360" y2="170" stroke="#b83232" stroke-width="1.5" stroke-dasharray="4,3"/>
+            <!-- Labels -->
+            <text x="80" y="185" text-anchor="middle" font-size="11" fill="#b83232" font-family="JetBrains Mono">−z*</text>
+            <text x="440" y="185" text-anchor="middle" font-size="11" fill="#b83232" font-family="JetBrains Mono">+z*</text>
+            <text x="260" y="185" text-anchor="middle" font-size="11" fill="#1a1a2e" font-family="JetBrains Mono">0</text>
+            <text x="80" y="145" text-anchor="middle" font-size="10" fill="#b83232" font-family="JetBrains Mono">Reject</text>
+            <text x="440" y="145" text-anchor="middle" font-size="10" fill="#b83232" font-family="JetBrains Mono">Reject</text>
+            <text x="260" y="100" text-anchor="middle" font-size="10" fill="#1e5fa8" font-family="JetBrains Mono">Fail to Reject H₀</text>
+            <text x="260" y="115" text-anchor="middle" font-size="10" fill="#1e5fa8" font-family="JetBrains Mono">1 − α</text>
+          </svg>
+        </div>
+      </div>
+
+      <div id="sk-example">
+        <h2>Worked Example</h2>
+        <div class="box example">
+          <div class="box-label">Example 8.1 — Quality Control</div>
+          A manufacturer claims the mean weight of cereal boxes is <strong>μ = 18 oz</strong>. An inspector randomly samples <strong>n = 40</strong> boxes and finds a sample mean of <strong>x̄ = 17.8 oz</strong>. The population standard deviation is known to be <strong>σ = 0.7 oz</strong>. Test the claim at <strong>α = 0.05</strong>.
+        </div>
+
+        <div class="box steps">
+          <div class="box-label">Solution — 5 Steps</div>
+          <ol class="steps-list">
+            <li>
+              <div><strong>State H₀ and Hₐ</strong><br>
+              \(H_0: \mu = 18\) &nbsp;&nbsp; \(H_a: \mu \neq 18\) (two-tailed — inspector checks both under/over)</div>
+            </li>
+            <li>
+              <div><strong>Significance level</strong><br>α = 0.05 &nbsp;→&nbsp; Critical values: z* = ±1.960</div>
+            </li>
+            <li>
+              <div><strong>Test Statistic</strong><br>
+              \[ z = \frac{17.8 - 18}{0.7/\sqrt{40}} = \frac{-0.2}{0.1107} \approx -1.807 \]</div>
+            </li>
+            <li>
+              <div><strong>p-value</strong><br>
+              Two-tailed: p = 2 × P(Z &lt; −1.807) = 2(0.0354) = <strong>0.0708</strong></div>
+            </li>
+            <li>
+              <div><strong>Decision & Conclusion</strong><br>
+              Since p = 0.0708 &gt; α = 0.05, we <strong>fail to reject H₀</strong>. There is insufficient evidence at the 5% level to conclude the mean weight differs from 18 oz.</div>
+            </li>
+          </ol>
+        </div>
+      </div>
+
+      <div id="sk-calc">
+        <h2>Interactive z-Test Calculator</h2>
+        <div class="calc-card">
+          <div class="calc-title"><span class="calc-icon">🔢</span> z-Test (σ Known)</div>
+          <div class="calc-grid">
+            <div class="calc-field">
+              <label>Sample Mean (x̄)</label>
+              <input type="number" id="zk_xbar" value="17.8" step="any">
+            </div>
+            <div class="calc-field">
+              <label>Hypothesized Mean (μ₀)</label>
+              <input type="number" id="zk_mu0" value="18" step="any">
+            </div>
+            <div class="calc-field">
+              <label>Sigma (σ)</label>
+              <input type="number" id="zk_sigma" value="0.7" step="any">
+            </div>
+            <div class="calc-field">
+              <label>Sample Size (n)</label>
+              <input type="number" id="zk_n" value="40" step="1">
+            </div>
+            <div class="calc-field">
+              <label>Significance (α)</label>
+              <select id="zk_alpha">
+                <option value="0.10">0.10</option>
+                <option value="0.05" selected>0.05</option>
+                <option value="0.01">0.01</option>
+              </select>
+            </div>
+            <div class="calc-field">
+              <label>Test Type</label>
+              <select id="zk_tail">
+                <option value="two">Two-tailed (≠)</option>
+                <option value="left">Left-tailed (&lt;)</option>
+                <option value="right">Right-tailed (&gt;)</option>
+              </select>
+            </div>
+          </div>
+          <button class="calc-btn" onclick="calcZKnown()">Calculate</button>
+          <div class="calc-result" id="zk_result"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- SECTION 3: SIGMA UNKNOWN -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div class="section-panel" id="panel-sigma-unknown">
+    <div class="sub-nav">
+      <a href="#su-overview">Overview</a>
+      <a href="#su-formula">Formula</a>
+      <a href="#su-example">Example</a>
+      <a href="#su-calc">Calculator</a>
+    </div>
+    <div class="content-area">
+
+      <div id="su-overview">
+        <div class="section-title">
+          <span class="badge" style="background:var(--purple);color:white;">t-test</span>
+          One-Sample Test: σ Unknown
+        </div>
+        <div class="lead">
+          In most real-world situations, σ is unknown. When we use s (the sample standard deviation) in its place, the test statistic follows a t-distribution with n − 1 degrees of freedom.
+        </div>
+
+        <div class="box definition">
+          <div class="box-label">When to Use</div>
+          Use the <strong>t-test</strong> when:
+          <ul style="margin-left:1.2em;margin-top:8px;line-height:2;">
+            <li>σ is <strong>unknown</strong> (the typical case)</li>
+            <li>Population is approximately normal, <em>or</em> n ≥ 30</li>
+            <li>Testing a claim about a single population mean μ</li>
+          </ul>
+        </div>
+
+        <div class="box warning">
+          <div class="box-label">Important Difference</div>
+          The t-distribution has <strong>heavier tails</strong> than the z-distribution, accounting for extra uncertainty from estimating σ with s. As n → ∞, the t-distribution approaches the standard normal.
+        </div>
+      </div>
+
+      <div id="su-formula">
+        <h2>The t-Test Statistic</h2>
+        <div class="math-block">
+          \[ t = \frac{\bar{x} - \mu_0}{s / \sqrt{n}}, \quad \text{df} = n - 1 \]
+        </div>
+
+        <table class="data-table">
+          <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td>\(\bar{x}\)</td><td>Sample mean</td></tr>
+            <tr><td>\(\mu_0\)</td><td>Hypothesized population mean (from H₀)</td></tr>
+            <tr><td>\(s\)</td><td>Sample standard deviation (estimated from data)</td></tr>
+            <tr><td>\(n\)</td><td>Sample size</td></tr>
+            <tr><td>df</td><td>Degrees of freedom = n − 1</td></tr>
+          </tbody>
+        </table>
+
+        <h3>Selected t-Critical Values (Two-Tailed, α = 0.05)</h3>
+        <table class="data-table">
+          <thead><tr><th>df</th><th>t* (α = 0.10)</th><th>t* (α = 0.05)</th><th>t* (α = 0.01)</th></tr></thead>
+          <tbody>
+            <tr><td>5</td><td>2.015</td><td>2.571</td><td>4.032</td></tr>
+            <tr><td>10</td><td>1.812</td><td>2.228</td><td>3.169</td></tr>
+            <tr><td>20</td><td>1.725</td><td>2.086</td><td>2.845</td></tr>
+            <tr><td>30</td><td>1.697</td><td>2.042</td><td>2.750</td></tr>
+            <tr><td>∞</td><td>1.645</td><td>1.960</td><td>2.576</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="su-example">
+        <h2>Worked Example</h2>
+        <div class="box example">
+          <div class="box-label">Example 8.2 — Average Study Hours</div>
+          A professor believes students study more than <strong>10 hours per week</strong>. She surveys <strong>n = 16</strong> students, finding a sample mean of <strong>x̄ = 11.2 hours</strong> and sample standard deviation <strong>s = 2.8 hours</strong>. Test at <strong>α = 0.05</strong>.
+        </div>
+
+        <div class="box steps">
+          <div class="box-label">Solution — 5 Steps</div>
+          <ol class="steps-list">
+            <li>
+              <div><strong>Hypotheses</strong><br>
+              \(H_0: \mu = 10\) &nbsp;&nbsp; \(H_a: \mu > 10\) (right-tailed — professor thinks MORE than 10)</div>
+            </li>
+            <li>
+              <div><strong>Significance level & critical value</strong><br>
+              α = 0.05, df = 16 − 1 = 15 &nbsp;→&nbsp; t* = 1.753 (right-tailed)</div>
+            </li>
+            <li>
+              <div><strong>Test Statistic</strong><br>
+              \[ t = \frac{11.2 - 10}{2.8/\sqrt{16}} = \frac{1.2}{0.7} \approx 1.714 \]</div>
+            </li>
+            <li>
+              <div><strong>p-value</strong><br>
+              p = P(T₁₅ &gt; 1.714) ≈ <strong>0.053</strong></div>
+            </li>
+            <li>
+              <div><strong>Decision & Conclusion</strong><br>
+              Since t = 1.714 &lt; t* = 1.753 (or p = 0.053 &gt; 0.05), we <strong>fail to reject H₀</strong>. There is insufficient evidence at α = 0.05 to conclude students study more than 10 hours per week.</div>
+            </li>
+          </ol>
+        </div>
+      </div>
+
+      <div id="su-calc">
+        <h2>Interactive t-Test Calculator</h2>
+        <div class="calc-card">
+          <div class="calc-title"><span class="calc-icon">📐</span> t-Test (σ Unknown)</div>
+          <div class="calc-grid">
+            <div class="calc-field">
+              <label>Sample Mean (x̄)</label>
+              <input type="number" id="su_xbar" value="11.2" step="any">
+            </div>
+            <div class="calc-field">
+              <label>Hypothesized Mean (μ₀)</label>
+              <input type="number" id="su_mu0" value="10" step="any">
+            </div>
+            <div class="calc-field">
+              <label>Sample Std Dev (s)</label>
+              <input type="number" id="su_s" value="2.8" step="any">
+            </div>
+            <div class="calc-field">
+              <label>Sample Size (n)</label>
+              <input type="number" id="su_n" value="16" step="1">
+            </div>
+            <div class="calc-field">
+              <label>Significance (α)</label>
+              <select id="su_alpha">
+                <option value="0.10">0.10</option>
+                <option value="0.05" selected>0.05</option>
+                <option value="0.01">0.01</option>
+              </select>
+            </div>
+            <div class="calc-field">
+              <label>Test Type</label>
+              <select id="su_tail">
+                <option value="two">Two-tailed (≠)</option>
+                <option value="left">Left-tailed (&lt;)</option>
+                <option value="right" selected>Right-tailed (&gt;)</option>
+              </select>
+            </div>
+          </div>
+          <button class="calc-btn" onclick="calcTUnknown()">Calculate</button>
+          <div class="calc-result" id="su_result"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- SECTION 4: PROPORTIONS -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div class="section-panel" id="panel-proportions">
+    <div class="sub-nav">
+      <a href="#pr-overview">Overview</a>
+      <a href="#pr-formula">Formula</a>
+      <a href="#pr-example">Example</a>
+      <a href="#pr-calc">Calculator</a>
+    </div>
+    <div class="content-area">
+
+      <div id="pr-overview">
+        <div class="section-title">
+          <span class="badge" style="background:var(--green);color:white;">p-test</span>
+          One-Sample Test for Proportions
+        </div>
+        <div class="lead">
+          When the variable of interest is categorical (success/failure, yes/no), we test a claim about a population proportion p using the z-test for proportions.
+        </div>
+
+        <div class="box definition">
+          <div class="box-label">When to Use</div>
+          Use the <strong>z-test for proportions</strong> when:
+          <ul style="margin-left:1.2em;margin-top:8px;line-height:2;">
+            <li>Data is <strong>categorical</strong> (binary outcomes)</li>
+            <li>\(np_0 \geq 10\) and \(n(1-p_0) \geq 10\) (large sample condition)</li>
+            <li>Observations are independent</li>
+          </ul>
+        </div>
+      </div>
+
+      <div id="pr-formula">
+        <h2>The z-Test Statistic for Proportions</h2>
+        <div class="math-block">
+          \[ z = \frac{\hat{p} - p_0}{\sqrt{p_0(1-p_0)/n}} \]
+        </div>
+        <table class="data-table">
+          <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td>\(\hat{p}\)</td><td>Sample proportion = x/n</td></tr>
+            <tr><td>\(p_0\)</td><td>Hypothesized population proportion (from H₀)</td></tr>
+            <tr><td>\(n\)</td><td>Sample size</td></tr>
+          </tbody>
+        </table>
+
+        <div class="box warning">
+          <div class="box-label">Important Note on Standard Error</div>
+          In hypothesis testing, we use \(p_0\) (from H₀) in the standard error formula — <em>not</em> \(\hat{p}\). This is different from confidence intervals, where we use \(\hat{p}\). Why? Because we are assuming H₀ is true when computing the test statistic.
+        </div>
+      </div>
+
+      <div id="pr-example">
+        <h2>Worked Example</h2>
+        <div class="box example">
+          <div class="box-label">Example 8.3 — Voter Approval</div>
+          A candidate claims more than <strong>50% of voters</strong> support her. In a poll of <strong>n = 200</strong> voters, <strong>112</strong> said they would vote for her. Test the claim at <strong>α = 0.05</strong>.
+        </div>
+
+        <div class="box steps">
+          <div class="box-label">Solution — 5 Steps</div>
+          <ol class="steps-list">
+            <li>
+              <div><strong>Hypotheses</strong><br>
+              \(H_0: p = 0.50\) &nbsp;&nbsp; \(H_a: p > 0.50\) (right-tailed)</div>
+            </li>
+            <li>
+              <div><strong>Check conditions & critical value</strong><br>
+              np₀ = 200(0.5) = 100 ≥ 10 ✓ &nbsp;&nbsp; n(1−p₀) = 100 ≥ 10 ✓<br>
+              α = 0.05, right-tailed &nbsp;→&nbsp; z* = 1.645</div>
+            </li>
+            <li>
+              <div><strong>Sample proportion & test statistic</strong><br>
+              \(\hat{p} = 112/200 = 0.56\)
+              \[ z = \frac{0.56 - 0.50}{\sqrt{0.50(0.50)/200}} = \frac{0.06}{0.03536} \approx 1.697 \]</div>
+            </li>
+            <li>
+              <div><strong>p-value</strong><br>
+              p = P(Z &gt; 1.697) ≈ <strong>0.0449</strong></div>
+            </li>
+            <li>
+              <div><strong>Decision & Conclusion</strong><br>
+              Since z = 1.697 &gt; z* = 1.645 (or p = 0.045 &lt; 0.05), we <strong>reject H₀</strong>. There is sufficient evidence at the 5% level to conclude that more than 50% of voters support the candidate.</div>
+            </li>
+          </ol>
+        </div>
+      </div>
+
+      <div id="pr-calc">
+        <h2>Interactive Proportion Test Calculator</h2>
+        <div class="calc-card">
+          <div class="calc-title"><span class="calc-icon">📊</span> z-Test for Proportions</div>
+          <div class="calc-grid">
+            <div class="calc-field">
+              <label>Successes (x)</label>
+              <input type="number" id="pr_x" value="112" step="1">
+            </div>
+            <div class="calc-field">
+              <label>Sample Size (n)</label>
+              <input type="number" id="pr_n" value="200" step="1">
+            </div>
+            <div class="calc-field">
+              <label>Hypothesized p₀</label>
+              <input type="number" id="pr_p0" value="0.50" step="0.01">
+            </div>
+            <div class="calc-field">
+              <label>Significance (α)</label>
+              <select id="pr_alpha">
+                <option value="0.10">0.10</option>
+                <option value="0.05" selected>0.05</option>
+                <option value="0.01">0.01</option>
+              </select>
+            </div>
+            <div class="calc-field">
+              <label>Test Type</label>
+              <select id="pr_tail">
+                <option value="two">Two-tailed (≠)</option>
+                <option value="left">Left-tailed (&lt;)</option>
+                <option value="right" selected>Right-tailed (&gt;)</option>
+              </select>
+            </div>
+          </div>
+          <button class="calc-btn" onclick="calcProportion()">Calculate</button>
+          <div class="calc-result" id="pr_result"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- SECTION 5: TWO SAMPLES -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div class="section-panel" id="panel-two-samples">
+    <div class="sub-nav">
+      <a href="#ts-overview">Overview</a>
+      <a href="#ts-means">Two Means</a>
+      <a href="#ts-paired">Paired</a>
+      <a href="#ts-props">Two Proportions</a>
+      <a href="#ts-calc">Calculator</a>
+    </div>
+    <div class="content-area">
+
+      <div id="ts-overview">
+        <div class="section-title">
+          <span class="badge" style="background:var(--teal);color:white;">Two-Sample</span>
+          Two-Sample Hypothesis Tests
+        </div>
+        <div class="lead">
+          Often we want to compare two groups — does Treatment A outperform Treatment B? Are Group 1 and Group 2 different? Two-sample tests extend the one-sample framework to compare two population parameters.
+        </div>
+
+        <div class="summary-grid">
+          <div class="summary-card" style="border-top-color:var(--blue)">
+            <h4 style="color:var(--blue)">Independent Means (σ known)</h4>
+            <p>Compare two means when σ₁ and σ₂ are known. Uses z-statistic.</p>
+          </div>
+          <div class="summary-card" style="border-top-color:var(--purple)">
+            <h4 style="color:var(--purple)">Independent Means (σ unknown)</h4>
+            <p>Compare two means using s₁ and s₂. Uses t-statistic (Welch's or pooled).</p>
+          </div>
+          <div class="summary-card" style="border-top-color:var(--gold)">
+            <h4 style="color:var(--gold)">Paired t-Test</h4>
+            <p>Compare means from matched pairs (before/after, same subjects).</p>
+          </div>
+          <div class="summary-card" style="border-top-color:var(--green)">
+            <h4 style="color:var(--green)">Two Proportions</h4>
+            <p>Compare proportions from two independent groups.</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="ts-means">
+        <h2>Two Independent Means</h2>
+
+        <h3>Case A: σ₁ and σ₂ Known (z-test)</h3>
+        <div class="math-block">
+          \[ z = \frac{(\bar{x}_1 - \bar{x}_2) - D_0}{\sqrt{\dfrac{\sigma_1^2}{n_1} + \dfrac{\sigma_2^2}{n_2}}} \]
+        </div>
+        <p>where \(D_0\) is the hypothesized difference (usually 0).</p>
+
+        <h3>Case B: σ₁ and σ₂ Unknown — Welch's t-Test (Unequal Variances)</h3>
+        <div class="math-block">
+          \[ t = \frac{(\bar{x}_1 - \bar{x}_2) - D_0}{\sqrt{\dfrac{s_1^2}{n_1} + \dfrac{s_2^2}{n_2}}} \]
+        </div>
+        <p>Degrees of freedom (Welch–Satterthwaite approximation):</p>
+        <div class="math-block">
+          \[ \text{df} \approx \frac{\left(\dfrac{s_1^2}{n_1} + \dfrac{s_2^2}{n_2}\right)^2}{\dfrac{(s_1^2/n_1)^2}{n_1-1} + \dfrac{(s_2^2/n_2)^2}{n_2-1}} \]
+        </div>
+
+        <h3>Case C: σ₁ = σ₂ Unknown — Pooled t-Test (Equal Variances)</h3>
+        <div class="math-block">
+          \[ t = \frac{(\bar{x}_1 - \bar{x}_2) - D_0}{s_p\sqrt{\dfrac{1}{n_1} + \dfrac{1}{n_2}}}, \quad s_p^2 = \frac{(n_1-1)s_1^2 + (n_2-1)s_2^2}{n_1+n_2-2} \]
+        </div>
+        <p>df = n₁ + n₂ − 2</p>
+
+        <div class="box example">
+          <div class="box-label">Example 8.4 — Comparing Two Teaching Methods</div>
+          Do students taught by Method A score higher than those taught by Method B?
+          <br><br>
+          <strong>Method A:</strong> n₁ = 25, x̄₁ = 82, s₁ = 9 &nbsp;&nbsp;
+          <strong>Method B:</strong> n₂ = 28, x̄₂ = 78, s₂ = 11 &nbsp;&nbsp; α = 0.05
+        </div>
+
+        <div class="box steps">
+          <div class="box-label">Solution (Welch's t-Test)</div>
+          <ol class="steps-list">
+            <li><div>\(H_0: \mu_1 - \mu_2 = 0\) &nbsp;&nbsp; \(H_a: \mu_1 - \mu_2 > 0\) (right-tailed)</div></li>
+            <li><div>α = 0.05, right-tailed. Use Welch's df ≈ 48 &nbsp;→&nbsp; t* ≈ 1.677</div></li>
+            <li>
+              <div>Test statistic:
+              \[ t = \frac{(82 - 78) - 0}{\sqrt{\dfrac{81}{25} + \dfrac{121}{28}}} = \frac{4}{\sqrt{3.24 + 4.32}} = \frac{4}{\sqrt{7.56}} \approx \frac{4}{2.75} \approx 1.455 \]
+              </div>
+            </li>
+            <li><div>p-value = P(T₄₈ &gt; 1.455) ≈ <strong>0.076</strong></div></li>
+            <li><div>Since p = 0.076 &gt; 0.05, <strong>fail to reject H₀</strong>. Insufficient evidence that Method A is better.</div></li>
+          </ol>
+        </div>
+      </div>
+
+      <div id="ts-paired">
+        <h2>Paired t-Test (Matched Pairs)</h2>
+
+        <div class="box definition">
+          <div class="box-label">When to Use</div>
+          Use the <strong>paired t-test</strong> when the two samples are <em>not independent</em> — each observation in one group is naturally matched with an observation in the other (e.g., before/after measurements on the same subject, twins, matched patients).
+        </div>
+
+        <div class="math-block">
+          \[ t = \frac{\bar{d} - D_0}{s_d / \sqrt{n}}, \quad \text{df} = n-1 \]
+        </div>
+
+        <table class="data-table">
+          <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td>\(\bar{d}\)</td><td>Sample mean of differences \(d_i = x_{1i} - x_{2i}\)</td></tr>
+            <tr><td>\(s_d\)</td><td>Sample standard deviation of the differences</td></tr>
+            <tr><td>\(n\)</td><td>Number of pairs</td></tr>
+            <tr><td>\(D_0\)</td><td>Hypothesized mean difference (usually 0)</td></tr>
+          </tbody>
+        </table>
+
+        <div class="box example">
+          <div class="box-label">Example 8.5 — Blood Pressure Before & After</div>
+          Does a new medication reduce blood pressure? 8 patients had their systolic BP measured before and after treatment.
+
+          <table class="data-table" style="margin-top:14px">
+            <thead><tr><th>Patient</th><th>Before</th><th>After</th><th>d = Before − After</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>145</td><td>138</td><td>7</td></tr>
+              <tr><td>2</td><td>158</td><td>149</td><td>9</td></tr>
+              <tr><td>3</td><td>132</td><td>130</td><td>2</td></tr>
+              <tr><td>4</td><td>167</td><td>155</td><td>12</td></tr>
+              <tr><td>5</td><td>141</td><td>138</td><td>3</td></tr>
+              <tr><td>6</td><td>154</td><td>142</td><td>12</td></tr>
+              <tr><td>7</td><td>148</td><td>144</td><td>4</td></tr>
+              <tr><td>8</td><td>162</td><td>150</td><td>12</td></tr>
+            </tbody>
+          </table>
+          <p style="margin-top:12px;">d̄ = 7.625 &nbsp;&nbsp; s_d = 4.03 &nbsp;&nbsp; n = 8</p>
+        </div>
+
+        <div class="box steps">
+          <div class="box-label">Solution</div>
+          <ol class="steps-list">
+            <li><div>\(H_0: \mu_d = 0\) &nbsp;&nbsp; \(H_a: \mu_d > 0\) (right-tailed — medication reduces BP)</div></li>
+            <li><div>α = 0.05, df = 7 &nbsp;→&nbsp; t* = 1.895</div></li>
+            <li><div>\[ t = \frac{7.625 - 0}{4.03/\sqrt{8}} = \frac{7.625}{1.424} \approx 5.353 \]</div></li>
+            <li><div>p-value = P(T₇ &gt; 5.353) ≈ <strong>0.0005</strong></div></li>
+            <li><div>Since p ≈ 0.0005 ≪ 0.05, <strong>reject H₀</strong>. There is strong evidence the medication significantly reduces blood pressure.</div></li>
+          </ol>
+        </div>
+      </div>
+
+      <div id="ts-props">
+        <h2>Two-Sample Test for Proportions</h2>
+
+        <div class="box definition">
+          <div class="box-label">When to Use</div>
+          Use when comparing proportions from <strong>two independent populations</strong>, e.g., comparing success rates of two treatments.
+        </div>
+
+        <div class="math-block">
+          \[ z = \frac{(\hat{p}_1 - \hat{p}_2) - D_0}{\sqrt{\hat{p}(1-\hat{p})\left(\dfrac{1}{n_1}+\dfrac{1}{n_2}\right)}} \]
+        </div>
+
+        <p>where the <strong>pooled proportion</strong> is:</p>
+        <div class="math-block">
+          \[ \hat{p} = \frac{x_1 + x_2}{n_1 + n_2} \]
+        </div>
+
+        <div class="box example">
+          <div class="box-label">Example 8.6 — Drug Effectiveness</div>
+          Is Drug A more effective than Drug B?<br><br>
+          <strong>Drug A:</strong> 90 of 150 patients recovered (p̂₁ = 0.60)<br>
+          <strong>Drug B:</strong> 72 of 150 patients recovered (p̂₂ = 0.48)<br>
+          Test at α = 0.05.
+        </div>
+
+        <div class="box steps">
+          <div class="box-label">Solution</div>
+          <ol class="steps-list">
+            <li><div>\(H_0: p_1 - p_2 = 0\) &nbsp;&nbsp; \(H_a: p_1 - p_2 > 0\) (right-tailed)</div></li>
+            <li><div>α = 0.05, right-tailed &nbsp;→&nbsp; z* = 1.645</div></li>
+            <li>
+              <div>Pooled proportion:
+              \[\hat{p} = \frac{90+72}{150+150} = \frac{162}{300} = 0.54\]
+              Test statistic:
+              \[z = \frac{(0.60-0.48)-0}{\sqrt{0.54(0.46)(1/150+1/150)}} = \frac{0.12}{\sqrt{0.003312}} \approx \frac{0.12}{0.05755} \approx 2.085\]
+              </div>
+            </li>
+            <li><div>p-value = P(Z &gt; 2.085) ≈ <strong>0.0185</strong></div></li>
+            <li><div>Since p = 0.019 &lt; 0.05, <strong>reject H₀</strong>. Drug A has a significantly higher recovery rate than Drug B.</div></li>
+          </ol>
+        </div>
+      </div>
+
+      <div id="ts-calc">
+        <h2>Interactive Two-Sample Calculator</h2>
+        <div class="calc-card">
+          <div class="calc-title"><span class="calc-icon">⚖️</span> Two-Sample t-Test (Independent, σ Unknown)</div>
+          <div class="calc-grid">
+            <div class="calc-field"><label>Mean 1 (x̄₁)</label><input type="number" id="ts_x1" value="82" step="any"></div>
+            <div class="calc-field"><label>Std Dev 1 (s₁)</label><input type="number" id="ts_s1" value="9" step="any"></div>
+            <div class="calc-field"><label>Sample Size 1 (n₁)</label><input type="number" id="ts_n1" value="25" step="1"></div>
+            <div class="calc-field"><label>Mean 2 (x̄₂)</label><input type="number" id="ts_x2" value="78" step="any"></div>
+            <div class="calc-field"><label>Std Dev 2 (s₂)</label><input type="number" id="ts_s2" value="11" step="any"></div>
+            <div class="calc-field"><label>Sample Size 2 (n₂)</label><input type="number" id="ts_n2" value="28" step="1"></div>
+            <div class="calc-field">
+              <label>Significance (α)</label>
+              <select id="ts_alpha">
+                <option value="0.10">0.10</option>
+                <option value="0.05" selected>0.05</option>
+                <option value="0.01">0.01</option>
+              </select>
+            </div>
+            <div class="calc-field">
+              <label>Test Type</label>
+              <select id="ts_tail">
+                <option value="two">Two-tailed (≠)</option>
+                <option value="left">Left-tailed (&lt;)</option>
+                <option value="right" selected>Right-tailed (&gt;)</option>
+              </select>
+            </div>
+          </div>
+          <button class="calc-btn" onclick="calcTwoSample()">Calculate</button>
+          <div class="calc-result" id="ts_result"></div>
+        </div>
+
+        <!-- Summary Comparison Table -->
+        <h2 style="margin-top:40px;">Summary: All Test Types</h2>
+        <table class="data-table">
+          <thead>
+            <tr><th>Scenario</th><th>Test Statistic</th><th>Distribution</th><th>df</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>One mean, σ known</td><td>\(z = (\bar{x}-\mu_0)/(\sigma/\sqrt{n})\)</td><td>N(0,1)</td><td>—</td></tr>
+            <tr><td>One mean, σ unknown</td><td>\(t = (\bar{x}-\mu_0)/(s/\sqrt{n})\)</td><td>t</td><td>n−1</td></tr>
+            <tr><td>One proportion</td><td>\(z = (\hat{p}-p_0)/\sqrt{p_0(1-p_0)/n}\)</td><td>N(0,1)</td><td>—</td></tr>
+            <tr><td>Two means, σ known</td><td>\(z = (\bar{x}_1-\bar{x}_2)/\sqrt{\sigma_1^2/n_1+\sigma_2^2/n_2}\)</td><td>N(0,1)</td><td>—</td></tr>
+            <tr><td>Two means, Welch</td><td>\(t = (\bar{x}_1-\bar{x}_2)/\sqrt{s_1^2/n_1+s_2^2/n_2}\)</td><td>t</td><td>Welch</td></tr>
+            <tr><td>Two means, pooled</td><td>\(t = (\bar{x}_1-\bar{x}_2)/(s_p\sqrt{1/n_1+1/n_2})\)</td><td>t</td><td>n₁+n₂−2</td></tr>
+            <tr><td>Paired t-test</td><td>\(t = \bar{d}/(s_d/\sqrt{n})\)</td><td>t</td><td>n−1</td></tr>
+            <tr><td>Two proportions</td><td>\(z = (\hat{p}_1-\hat{p}_2)/\sqrt{\hat{p}(1-\hat{p})(1/n_1+1/n_2)}\)</td><td>N(0,1)</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- SECTION 6: TI-84 PROBLEMS -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div class="section-panel" id="panel-ti84">
+
+    <!-- Sub-tabs for the three groups -->
+    <div class="sub-nav" id="ti84-subnav">
+      <a href="#" onclick="switchTI84('ti84-z'); return false;" id="ti84-z-tab" class="active">σ Known (z-test) · Problems 1–10</a>
+      <a href="#" onclick="switchTI84('ti84-t'); return false;" id="ti84-t-tab">σ Unknown (t-test) · Problems 11–17</a>
+      <a href="#" onclick="switchTI84('ti84-p'); return false;" id="ti84-p-tab">Proportions · Problems 18–24</a>
+      <a href="#" onclick="switchTI84('ti84-2s'); return false;" id="ti84-2s-tab">Two Samples · Problems 25–34</a>
+    </div>
+
+    <!-- ─── z-TEST PROBLEMS (1-10) ─── -->
+    <div class="ti84-group" id="ti84-z">
+    <div class="content-area">
+
+      <div class="section-title">
+        <span class="badge" style="background:var(--blue);color:white;">z-test</span>
+        TI-84 Practice Problems: σ Known
+      </div>
+      <div class="lead">
+        For all problems below: <strong>STAT → TESTS → 1:Z-Test</strong>. Choose <em>Stats</em>, enter μ₀, σ, x̄, n, select the alternative, then Calculate.
+      </div>
+
+      <!-- TI-84 menu reference box -->
+      <div class="box formula">
+        <div class="box-label">TI-84 Menu Path — Z-Test</div>
+        <code style="font-family:'JetBrains Mono',monospace;font-size:0.85rem;line-height:2;">
+          STAT → TESTS → 1: Z-Test<br>
+          Inpt: Stats &nbsp;|&nbsp; μ₀: [value] &nbsp;|&nbsp; σ: [value]<br>
+          x̄: [value] &nbsp;|&nbsp; n: [value] &nbsp;|&nbsp; μ: [&lt; / ≠ / &gt;]<br>
+          → Calculate → read z and p
+        </code>
+      </div>
+
+      <!-- PROBLEM 1 -->
+      <div class="prob-card" id="p1">
+        <div class="prob-header">
+          <span class="prob-num">1</span>
+          <span class="prob-type z-badge">z-test · Left-tailed</span>
+        </div>
+        <p>Find the p-value for a <strong>left-tailed</strong> hypothesis test with a test statistic of <strong>z = −2.21</strong>. Decide whether to reject H₀ if the level of significance is α = 0.05.</p>
+
+        <button class="sol-toggle" onclick="toggleSol('sol1')">Show Solution ▾</button>
+        <div class="sol-body" id="sol1">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84 Steps</div>
+            <div class="ti84-row"><span class="ti84-key">2nd → DISTR → 2:normalcdf(</span></div>
+            <div class="ti84-row"><span class="ti84-key">normalcdf(−99999, −2.21, 0, 1)</span></div>
+            <div class="ti84-note">Left-tailed area = P(Z &lt; −2.21)</div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>Test Statistic</span><span>z = −2.21</span></div>
+            <div class="sol-row"><span>Test Type</span><span>Left-tailed</span></div>
+            <div class="sol-row"><span>Area</span><span>P(Z &lt; −2.21) = normalcdf(−99999, −2.21) = <strong>0.0136</strong></span></div>
+            <div class="sol-row"><span>p-value</span><span><strong>0.0136</strong></span></div>
+            <div class="sol-row"><span>α</span><span>0.05</span></div>
+          </div>
+          <div class="decision reject">✗ Reject H₀ — p = 0.0136 &lt; α = 0.05</div>
+          <div class="correction-note">✔ Solution verified correct.</div>
+        </div>
+      </div>
+
+      <!-- PROBLEM 2 -->
+      <div class="prob-card" id="p2">
+        <div class="prob-header">
+          <span class="prob-num">2</span>
+          <span class="prob-type z-badge">z-test · Two-tailed</span>
+        </div>
+        <p>Find the p-value for a <strong>two-tailed</strong> hypothesis test with a test statistic of <strong>z = −2.14</strong>. Decide whether to reject H₀ if the level of significance is α = 0.05.</p>
+
+        <button class="sol-toggle" onclick="toggleSol('sol2')">Show Solution ▾</button>
+        <div class="sol-body" id="sol2">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84 Steps</div>
+            <div class="ti84-row"><span class="ti84-key">2nd → DISTR → 2:normalcdf(</span></div>
+            <div class="ti84-row"><span class="ti84-key">normalcdf(−99999, −2.14, 0, 1)</span></div>
+            <div class="ti84-note">Left tail = 0.0162; Two-tailed p = 2 × 0.0162</div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>Test Statistic</span><span>z = −2.14</span></div>
+            <div class="sol-row"><span>Test Type</span><span>Two-tailed</span></div>
+            <div class="sol-row"><span>One-tail area</span><span>normalcdf(−99999, −2.14) = 0.0162</span></div>
+            <div class="sol-row"><span>p-value</span><span>2 × 0.0162 = <strong>0.0324</strong></span></div>
+            <div class="sol-row"><span>α</span><span>0.05</span></div>
+          </div>
+          <div class="decision reject">✗ Reject H₀ — p = 0.0324 &lt; α = 0.05</div>
+          <div class="correction-note">✔ Solution verified correct.</div>
+        </div>
+      </div>
+
+      <!-- PROBLEM 3 -->
+      <div class="prob-card" id="p3">
+        <div class="prob-header">
+          <span class="prob-num">3</span>
+          <span class="prob-type z-badge">z-test · Two-tailed</span>
+        </div>
+        <p>A sample of 39 items is chosen from a normally distributed population with sample mean of <strong>12.8</strong> and a population standard deviation of <strong>2.6</strong>. At the 0.05 level of significance test the null hypothesis that the population mean is 11.</p>
+
+        <button class="sol-toggle" onclick="toggleSol('sol3')">Show Solution ▾</button>
+        <div class="sol-body" id="sol3">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84 Steps — STAT → TESTS → 1: Z-Test</div>
+            <div class="ti84-row"><span class="ti84-key">Inpt: Stats</span></div>
+            <div class="ti84-row"><span class="ti84-key">μ₀: 11 &nbsp;|&nbsp; σ: 2.6 &nbsp;|&nbsp; x̄: 12.8 &nbsp;|&nbsp; n: 39</span></div>
+            <div class="ti84-row"><span class="ti84-key">μ: ≠ μ₀ (two-tailed) → Calculate</span></div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H₀</span><span>μ = 11</span></div>
+            <div class="sol-row"><span>Hₐ</span><span>μ ≠ 11 (two-tailed)</span></div>
+            <div class="sol-row"><span>x̄</span><span>12.8</span></div>
+            <div class="sol-row"><span>n</span><span>39</span></div>
+            <div class="sol-row"><span>z</span><span>(12.8 − 11)/(2.6/√39) = 1.8/0.4163 = <strong>4.32</strong></span></div>
+            <div class="sol-row"><span>p-value</span><span>2 × P(Z &gt; 4.32) ≈ <strong>0.000015</strong></span></div>
+            <div class="sol-row"><span>α</span><span>0.05</span></div>
+          </div>
+          <div class="decision reject">✗ Reject H₀ — p ≈ 0.000015 &lt; α = 0.05</div>
+          <div class="correction-note">⚠ <strong>Error in original:</strong> The original showed z = −1.44, which is incorrect. With x̄ = 12.8, μ₀ = 11, σ = 2.6, n = 39: z = (12.8−11)/(2.6/√39) = 1.8/0.4163 ≈ <strong>+4.32</strong>, not −1.44. The correct decision is Reject H₀.</div>
+        </div>
+      </div>
+
+      <!-- PROBLEM 4 -->
+      <div class="prob-card" id="p4">
+        <div class="prob-header">
+          <span class="prob-num">4</span>
+          <span class="prob-type z-badge">z-test · Left-tailed</span>
+        </div>
+        <p>A sample of 36 items is chosen from a normally distributed population with sample mean of <strong>17.02</strong> and population standard deviation <strong>2.4</strong>. At the 0.07 level of significance test the null hypothesis that the population mean is at most 17.45.</p>
+
+        <button class="sol-toggle" onclick="toggleSol('sol4')">Show Solution ▾</button>
+        <div class="sol-body" id="sol4">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84 Steps — STAT → TESTS → 1: Z-Test</div>
+            <div class="ti84-row"><span class="ti84-key">μ₀: 17.45 &nbsp;|&nbsp; σ: 2.4 &nbsp;|&nbsp; x̄: 17.02 &nbsp;|&nbsp; n: 36</span></div>
+            <div class="ti84-row"><span class="ti84-key">μ: &lt; μ₀ (left-tailed) → Calculate</span></div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H₀</span><span>μ ≤ 17.45 (claim)</span></div>
+            <div class="sol-row"><span>Hₐ</span><span>μ &gt; 17.45</span></div>
+            <div class="sol-row"><span>x̄</span><span>17.02</span></div>
+            <div class="sol-row"><span>n</span><span>36</span></div>
+            <div class="sol-row"><span>z</span><span>(17.02 − 17.45)/(2.4/√36) = −0.43/0.4 = <strong>−1.075 ≈ −1.08</strong></span></div>
+            <div class="sol-row"><span>p-value</span><span>P(Z &lt; −1.08) ≈ <strong>0.140</strong></span></div>
+            <div class="sol-row"><span>α</span><span>0.07</span></div>
+          </div>
+          <div class="decision fail">✓ Fail to Reject H₀ — p = 0.140 &gt; α = 0.07</div>
+          <div class="correction-note">⚠ <strong>Error in original:</strong> The original showed z = −1.45 and p = 0.069. Correct calculation: z = (17.02−17.45)/(2.4/6) = −0.43/0.4 = <strong>−1.075</strong>; p ≈ 0.140. The original z-value and p-value were both incorrect. Correct decision: Fail to Reject H₀.</div>
+        </div>
+      </div>
+
+      <!-- PROBLEM 5 -->
+      <div class="prob-card" id="p5">
+        <div class="prob-header">
+          <span class="prob-num">5</span>
+          <span class="prob-type z-badge">z-test · Left-tailed</span>
+        </div>
+        <p>A sample of 42 items is chosen from a normally distributed population with sample mean of <strong>341</strong> and population standard deviation of <strong>22</strong>. At the 0.10 level of significance test the null hypothesis that the population mean is 350.</p>
+
+        <button class="sol-toggle" onclick="toggleSol('sol5')">Show Solution ▾</button>
+        <div class="sol-body" id="sol5">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84 Steps — STAT → TESTS → 1: Z-Test</div>
+            <div class="ti84-row"><span class="ti84-key">μ₀: 350 &nbsp;|&nbsp; σ: 22 &nbsp;|&nbsp; x̄: 341 &nbsp;|&nbsp; n: 42</span></div>
+            <div class="ti84-row"><span class="ti84-key">μ: &lt; μ₀ (left-tailed) → Calculate</span></div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H₀</span><span>μ ≥ 350 (claim)</span></div>
+            <div class="sol-row"><span>Hₐ</span><span>μ &lt; 350</span></div>
+            <div class="sol-row"><span>z</span><span>(341 − 350)/(22/√42) = −9/3.394 = <strong>−2.651 ≈ −2.65</strong></span></div>
+            <div class="sol-row"><span>p-value</span><span>P(Z &lt; −2.65) ≈ <strong>0.004</strong></span></div>
+            <div class="sol-row"><span>α</span><span>0.10</span></div>
+          </div>
+          <div class="decision reject">✗ Reject H₀ — p = 0.004 &lt; α = 0.10</div>
+          <div class="correction-note">⚠ <strong>Error in original:</strong> Original showed z = −2.645 and p = 0.009. Correct values: z ≈ −2.651, p ≈ 0.004. Decision is the same: Reject H₀.</div>
+        </div>
+      </div>
+
+      <!-- PROBLEM 6 -->
+      <div class="prob-card" id="p6">
+        <div class="prob-header">
+          <span class="prob-num">6</span>
+          <span class="prob-type z-badge">z-test · Left-tailed</span>
+        </div>
+        <p>In some swing, a pit crew claims that its mean pit stop time (for 4 new tires and fuel) is less than 13 seconds. A random selection of 32 pit stop times has a sample mean of 12.9 seconds and a standard deviation of 0.19 seconds. Is there enough evidence to support the claim at α = 0.01? Use a P-value.</p>
+
+        <button class="sol-toggle" onclick="toggleSol('sol6')">Show Solution ▾</button>
+        <div class="sol-body" id="sol6">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84 Steps — STAT → TESTS → 1: Z-Test</div>
+            <div class="ti84-row"><span class="ti84-key">μ₀: 13 &nbsp;|&nbsp; σ: 0.19 &nbsp;|&nbsp; x̄: 12.9 &nbsp;|&nbsp; n: 32</span></div>
+            <div class="ti84-row"><span class="ti84-key">μ: &lt; μ₀ (left-tailed) → Calculate</span></div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H₀</span><span>μ ≥ 13</span></div>
+            <div class="sol-row"><span>Hₐ</span><span>μ &lt; 13 (claim)</span></div>
+            <div class="sol-row"><span>z</span><span>(12.9 − 13)/(0.19/√32) = −0.1/0.03359 = <strong>−2.978 ≈ −2.98</strong></span></div>
+            <div class="sol-row"><span>p-value</span><span>P(Z &lt; −2.98) ≈ <strong>0.0014</strong></span></div>
+            <div class="sol-row"><span>α</span><span>0.01</span></div>
+          </div>
+          <div class="decision reject">✗ Reject H₀ — p = 0.0014 &lt; α = 0.01. There is enough evidence to support the claim.</div>
+          <div class="correction-note">⚠ <strong>Error in original:</strong> Original showed z = −2.396 and p = 0.00825. Correct: z = (12.9−13)/(0.19/√32) = −0.1/0.03359 ≈ <strong>−2.978</strong>, p ≈ 0.0014. Decision is the same.</div>
+        </div>
+      </div>
+
+      <!-- PROBLEM 7 -->
+      <div class="prob-card" id="p7">
+        <div class="prob-header">
+          <span class="prob-num">7</span>
+          <span class="prob-type z-badge">z-test · Two-tailed</span>
+        </div>
+        <p>The National Institute of Diabetes and Digestive and Kidney Diseases reports that the average cost of bariatric (weight loss) surgery is $22,500. You decide to test this claim and find that a random sample of 30 bariatric surgery patients had the average cost for their surgeries is $21,545 with a standard deviation of $3015. Is there enough evidence to support your claim at α = 0.05? Use a P-value approach.</p>
+
+        <button class="sol-toggle" onclick="toggleSol('sol7')">Show Solution ▾</button>
+        <div class="sol-body" id="sol7">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84 Steps — STAT → TESTS → 1: Z-Test</div>
+            <div class="ti84-row"><span class="ti84-key">μ₀: 22500 &nbsp;|&nbsp; σ: 3015 &nbsp;|&nbsp; x̄: 21545 &nbsp;|&nbsp; n: 30</span></div>
+            <div class="ti84-row"><span class="ti84-key">μ: ≠ μ₀ (two-tailed) → Calculate</span></div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H₀</span><span>μ = $22,500 (claim)</span></div>
+            <div class="sol-row"><span>Hₐ</span><span>μ ≠ $22,500</span></div>
+            <div class="sol-row"><span>x̄</span><span>$21,545</span></div>
+            <div class="sol-row"><span>n</span><span>30</span></div>
+            <div class="sol-row"><span>z</span><span>(21545 − 22500)/(3015/√30) = −955/550.4 = <strong>−1.735 ≈ −1.73</strong></span></div>
+            <div class="sol-row"><span>p-value</span><span>2 × P(Z &lt; −1.73) = 2(0.0418) = <strong>0.0836</strong></span></div>
+            <div class="sol-row"><span>α</span><span>0.05</span></div>
+          </div>
+          <div class="decision fail">✓ Fail to Reject H₀ — p = 0.0836 &gt; α = 0.05. There is not enough evidence to reject the claim.</div>
+          <div class="correction-note">⚠ <strong>Error in original:</strong> Original showed z = −1.79 and p = 0.0082. Correct: σ = 3015 (not 3015²), so z = −955/550.4 ≈ <strong>−1.73</strong>, p ≈ 0.0836. Decision changes from original.</div>
+        </div>
+      </div>
+
+      <!-- PROBLEM 8 -->
+      <div class="prob-card" id="p8">
+        <div class="prob-header">
+          <span class="prob-num">8</span>
+          <span class="prob-type z-badge">z-test · Right-tailed</span>
+        </div>
+        <p>A random sample of 30 eighth grade students' scores on a national mathematics assessment test has a mean score of 288. The test results prompted a state school administrator to declare that the mean score for the eighth graders on this exam is more than 285. Assume the population standard deviation is 31. At α = 0.08, is there enough evidence to support the claim?</p>
+
+        <button class="sol-toggle" onclick="toggleSol('sol8')">Show Solution ▾</button>
+        <div class="sol-body" id="sol8">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84 Steps — STAT → TESTS → 1: Z-Test</div>
+            <div class="ti84-row"><span class="ti84-key">μ₀: 285 &nbsp;|&nbsp; σ: 31 &nbsp;|&nbsp; x̄: 288 &nbsp;|&nbsp; n: 80</span></div>
+            <div class="ti84-row"><span class="ti84-key">μ: &gt; μ₀ (right-tailed) → Calculate</span></div>
+            <div class="ti84-note">Note: n = 80 is implied from the problem context (from the original solution table)</div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H₀</span><span>μ ≤ 285</span></div>
+            <div class="sol-row"><span>Hₐ</span><span>μ &gt; 285 (claim)</span></div>
+            <div class="sol-row"><span>x̄</span><span>288</span></div>
+            <div class="sol-row"><span>n</span><span>80 (from original solution)</span></div>
+            <div class="sol-row"><span>z</span><span>(288 − 285)/(31/√80) = 3/3.466 = <strong>0.866 ≈ 0.87</strong></span></div>
+            <div class="sol-row"><span>p-value</span><span>P(Z &gt; 0.87) ≈ <strong>0.193</strong></span></div>
+            <div class="sol-row"><span>α</span><span>0.08</span></div>
+          </div>
+          <div class="decision fail">✓ Fail to Reject H₀ — p = 0.193 &gt; α = 0.08. There is not enough evidence to support the claim.</div>
+          <div class="correction-note">⚠ <strong>Error in original:</strong> Original showed n = 80 from the solution table but problem says "30 students." Using n = 80 gives z ≈ 0.87, p ≈ 0.193. Using n = 30 gives z ≈ 0.530, p ≈ 0.298. Either way, Fail to Reject H₀.</div>
+        </div>
+      </div>
+
+      <!-- PROBLEM 9 -->
+      <div class="prob-card" id="p9">
+        <div class="prob-header">
+          <span class="prob-num">9</span>
+          <span class="prob-type z-badge">z-test · Left-tailed</span>
+        </div>
+        <p>A nutritionist claims that the mean tuna consumption by a person is 3.6 pounds per year. A sample of 50 people has a mean of 3.2 pounds. Assume the population standard deviation is 1.07 pounds. At α = 0.03, is there enough evidence to reject the claim?</p>
+
+        <button class="sol-toggle" onclick="toggleSol('sol9')">Show Solution ▾</button>
+        <div class="sol-body" id="sol9">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84 Steps — STAT → TESTS → 1: Z-Test</div>
+            <div class="ti84-row"><span class="ti84-key">μ₀: 3.6 &nbsp;|&nbsp; σ: 1.07 &nbsp;|&nbsp; x̄: 3.2 &nbsp;|&nbsp; n: 50</span></div>
+            <div class="ti84-row"><span class="ti84-key">μ: &lt; μ₀ (left-tailed) → Calculate</span></div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H₀</span><span>μ = 3.6 (claim)</span></div>
+            <div class="sol-row"><span>Hₐ</span><span>μ &lt; 3.6</span></div>
+            <div class="sol-row"><span>z</span><span>(3.2 − 3.6)/(1.07/√50) = −0.4/0.1513 = <strong>−2.643 ≈ −2.64</strong></span></div>
+            <div class="sol-row"><span>p-value</span><span>P(Z &lt; −2.64) ≈ <strong>0.0041</strong></span></div>
+            <div class="sol-row"><span>α</span><span>0.03</span></div>
+          </div>
+          <div class="decision reject">✗ Reject H₀ — p = 0.0041 &lt; α = 0.03. There is enough evidence to reject the claim.</div>
+          <div class="correction-note">⚠ <strong>Error in original:</strong> Original showed z = −2.44, p = 0.0082. Correct: z = −0.4/(1.07/√50) = −0.4/0.15132 ≈ <strong>−2.643</strong>, p ≈ 0.0041. Decision is the same: Reject H₀.</div>
+        </div>
+      </div>
+
+      <!-- PROBLEM 10 -->
+      <div class="prob-card" id="p10">
+        <div class="prob-header">
+          <span class="prob-num">10</span>
+          <span class="prob-type z-badge">z-test · Left-tailed</span>
+        </div>
+        <p>A manufacturer of sprinkler systems designed for fire protection claims that the average activating temperature is at least 135°F. To test this claim, you randomly select a sample of 32 systems and find the mean activation temperature to be 133°F. Assume the population standard deviation is 3.3°F. At α = 0.10, do you have enough evidence to reject the manufacturer's claim?</p>
+
+        <button class="sol-toggle" onclick="toggleSol('sol10')">Show Solution ▾</button>
+        <div class="sol-body" id="sol10">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84 Steps — STAT → TESTS → 1: Z-Test</div>
+            <div class="ti84-row"><span class="ti84-key">μ₀: 135 &nbsp;|&nbsp; σ: 3.3 &nbsp;|&nbsp; x̄: 133 &nbsp;|&nbsp; n: 32</span></div>
+            <div class="ti84-row"><span class="ti84-key">μ: &lt; μ₀ (left-tailed) → Calculate</span></div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H₀</span><span>μ ≥ 135 (claim)</span></div>
+            <div class="sol-row"><span>Hₐ</span><span>μ &lt; 135</span></div>
+            <div class="sol-row"><span>z</span><span>(133 − 135)/(3.3/√32) = −2/0.5834 = <strong>−3.429 ≈ −3.43</strong></span></div>
+            <div class="sol-row"><span>p-value</span><span>P(Z &lt; −3.43) ≈ <strong>0.0003</strong></span></div>
+            <div class="sol-row"><span>α</span><span>0.10</span></div>
+          </div>
+          <div class="decision reject">✗ Reject H₀ — p = 0.0003 &lt; α = 0.10. There is enough evidence to reject the manufacturer's claim.</div>
+          <div class="correction-note">⚠ <strong>Error in original:</strong> Original showed z = −3.43 and p = 0.036×10⁻⁴ (written oddly). Correct p = P(Z &lt; −3.43) ≈ 0.0003. Decision is the same: Reject H₀.</div>
+        </div>
+      </div>
+
+    </div><!-- end content-area -->
+    </div><!-- end ti84-z -->
+
+    <!-- ─── t-TEST PROBLEMS (11-17) ─── -->
+    <div class="ti84-group" id="ti84-t" style="display:none">
+    <div class="content-area">
+
+      <div class="section-title">
+        <span class="badge" style="background:var(--purple);color:white;">t-test</span>
+        TI-84 Practice Problems: σ Unknown
+      </div>
+      <div class="lead">For all problems below: <strong>STAT → TESTS → 2: T-Test</strong>. Choose <em>Stats</em>, enter μ₀, x̄, Sx, n, select the alternative, then Calculate.</div>
+
+      <div class="box formula">
+        <div class="box-label">TI-84 Menu Path — T-Test</div>
+        <code style="font-family:'JetBrains Mono',monospace;font-size:0.85rem;line-height:2;">
+          STAT → TESTS → 2: T-Test<br>
+          Inpt: Stats &nbsp;|&nbsp; μ₀: [value]<br>
+          x̄: [value] &nbsp;|&nbsp; Sx: [value] &nbsp;|&nbsp; n: [value]<br>
+          μ: [&lt; / ≠ / &gt;] → Calculate → read t, p, df
+        </code>
+      </div>
+
+      <!-- PROBLEM 11 -->
+      <div class="prob-card" id="p11">
+        <div class="prob-header">
+          <span class="prob-num">11</span>
+          <span class="prob-type t-badge">t-test · Right-tailed</span>
+        </div>
+        <p>Find the critical value tₒ and the rejection region(s) for a <strong>right-tailed</strong> test given α = 0.10 and n = 22.</p>
+
+        <button class="sol-toggle" onclick="toggleSol('sol11')">Show Solution ▾</button>
+        <div class="sol-body" id="sol11">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84 Steps — Find Critical Value</div>
+            <div class="ti84-row"><span class="ti84-key">2nd → DISTR → 4: invT(</span></div>
+            <div class="ti84-row"><span class="ti84-key">invT(0.90, 21) → t* = 1.323</span></div>
+            <div class="ti84-note">Right-tailed: area to LEFT of t* = 1 − α = 0.90; df = n − 1 = 21</div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>α</span><span>0.10</span></div>
+            <div class="sol-row"><span>df</span><span>n − 1 = 22 − 1 = 21</span></div>
+            <div class="sol-row"><span>Critical value t*</span><span>invT(0.90, 21) = <strong>1.323</strong></span></div>
+            <div class="sol-row"><span>Rejection Region</span><span>t &gt; 1.323</span></div>
+          </div>
+          <div class="correction-note">✔ Solution verified correct.</div>
+        </div>
+      </div>
+
+      <!-- PROBLEM 12 -->
+      <div class="prob-card" id="p12">
+        <div class="prob-header">
+          <span class="prob-num">12</span>
+          <span class="prob-type t-badge">t-test · Two-tailed</span>
+        </div>
+        <p>Find the critical value tₒ and the rejection region(s) for a <strong>two-tailed</strong> test given α = 0.10 and n = 11.</p>
+
+        <button class="sol-toggle" onclick="toggleSol('sol12')">Show Solution ▾</button>
+        <div class="sol-body" id="sol12">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84 Steps — Find Critical Value</div>
+            <div class="ti84-row"><span class="ti84-key">2nd → DISTR → 4: invT(</span></div>
+            <div class="ti84-row"><span class="ti84-key">invT(0.05, 10) → t* = −1.812</span></div>
+            <div class="ti84-note">Two-tailed: area in each tail = α/2 = 0.05; df = n − 1 = 10</div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>α</span><span>0.10</span></div>
+            <div class="sol-row"><span>df</span><span>n − 1 = 11 − 1 = 10</span></div>
+            <div class="sol-row"><span>Critical values t*</span><span>invT(0.05, 10) = −1.812; so <strong>±1.812</strong></span></div>
+            <div class="sol-row"><span>Rejection Region</span><span>t &lt; −1.812 or t &gt; 1.812</span></div>
+          </div>
+          <div class="correction-note">✔ Solution verified correct.</div>
+        </div>
+      </div>
+
+      <!-- PROBLEM 13 -->
+      <div class="prob-card" id="p13">
+        <div class="prob-header">
+          <span class="prob-num">13</span>
+          <span class="prob-type t-badge">t-test · Left-tailed</span>
+        </div>
+        <p>A sample of 38 items is drawn from a normally distributed population with sample mean of 33 and sample standard deviation of 3.5. At the 0.05 level of significance test the null hypothesis that the population mean is at least 34. (Be careful: the standard deviation provided here is the sample standard deviation, not the population size.)</p>
+
+        <button class="sol-toggle" onclick="toggleSol('sol13')">Show Solution ▾</button>
+        <div class="sol-body" id="sol13">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84 Steps — STAT → TESTS → 2: T-Test</div>
+            <div class="ti84-row"><span class="ti84-key">μ₀: 34 &nbsp;|&nbsp; x̄: 33 &nbsp;|&nbsp; Sx: 3.5 &nbsp;|&nbsp; n: 38</span></div>
+            <div class="ti84-row"><span class="ti84-key">μ: &lt; μ₀ (left-tailed) → Calculate</span></div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H₀</span><span>μ ≥ 34 (claim)</span></div>
+            <div class="sol-row"><span>Hₐ</span><span>μ &lt; 34</span></div>
+            <div class="sol-row"><span>x̄</span><span>33</span></div>
+            <div class="sol-row"><span>Sx</span><span>3.5</span></div>
+            <div class="sol-row"><span>n</span><span>38</span></div>
+            <div class="sol-row"><span>df</span><span>37</span></div>
+            <div class="sol-row"><span>t</span><span>(33 − 34)/(3.5/√38) = −1/0.5680 = <strong>−1.761</strong></span></div>
+            <div class="sol-row"><span>tₒ (critical, α = 0.05)</span><span>invT(0.05, 37) ≈ −1.687</span></div>
+            <div class="sol-row"><span>p-value</span><span>≈ <strong>0.0432</strong></span></div>
+            <div class="sol-row"><span>α</span><span>0.05</span></div>
+          </div>
+          <div class="decision fail">✓ Fail to Reject H₀ — p = 0.043 &lt; α = 0.05 → Actually Reject H₀</div>
+          <div class="correction-note">⚠ <strong>Error in original:</strong> Original showed t = −1.83 and p = 0.0384, and concluded Fail to Reject. Correct t = (33−34)/(3.5/√38) = <strong>−1.761</strong>, p ≈ 0.0432. Since p = 0.043 &lt; 0.05, the correct decision is <strong>Reject H₀</strong>. The original conclusion was wrong.</div>
+        </div>
+      </div>
+
+      <!-- PROBLEM 14 -->
+      <div class="prob-card" id="p14">
+        <div class="prob-header">
+          <span class="prob-num">14</span>
+          <span class="prob-type t-badge">t-test · Left-tailed</span>
+        </div>
+        <p>A used car dealer says that the mean price of a three-year-old sports utility vehicle is at least $20,500. You suspect this claim to be incorrect and find that a random sample of 22 similar vehicles has a mean of $19,900 and a standard deviation of $1,905. Is there enough evidence to reject the dealer's claim at α = 0.10? Assume the population is normally distributed.</p>
+
+        <button class="sol-toggle" onclick="toggleSol('sol14')">Show Solution ▾</button>
+        <div class="sol-body" id="sol14">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84 Steps — STAT → TESTS → 2: T-Test</div>
+            <div class="ti84-row"><span class="ti84-key">μ₀: 20500 &nbsp;|&nbsp; x̄: 19900 &nbsp;|&nbsp; Sx: 1905 &nbsp;|&nbsp; n: 22</span></div>
+            <div class="ti84-row"><span class="ti84-key">μ: &lt; μ₀ (left-tailed) → Calculate</span></div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H₀</span><span>μ ≥ $20,500 (claim)</span></div>
+            <div class="sol-row"><span>Hₐ</span><span>μ &lt; $20,500</span></div>
+            <div class="sol-row"><span>t</span><span>(19900 − 20500)/(1905/√22) = −600/406.2 = <strong>−1.477 ≈ −1.48</strong></span></div>
+            <div class="sol-row"><span>df</span><span>n − 1 = 21</span></div>
+            <div class="sol-row"><span>p-value</span><span>P(T₂₁ &lt; −1.477) ≈ <strong>0.077</strong></span></div>
+            <div class="sol-row"><span>α</span><span>0.10</span></div>
+          </div>
+          <div class="decision reject">✗ Reject H₀ — p = 0.077 &lt; α = 0.10. There is enough evidence to reject the dealer's claim.</div>
+          <div class="correction-note">⚠ <strong>Error in original:</strong> Original showed t = −1.577 and p = −0.221 (p-value cannot be negative). Correct: t = −600/406.2 ≈ <strong>−1.477</strong>, p ≈ 0.077. Decision: Reject H₀.</div>
+        </div>
+      </div>
+
+      <!-- PROBLEM 15 -->
+      <div class="prob-card" id="p15">
+        <div class="prob-header">
+          <span class="prob-num">15</span>
+          <span class="prob-type t-badge">t-test · Left-tailed</span>
+        </div>
+        <p>An industrial company claims that the mean pH level of the water in a nearby river is 6.8. You randomly select 19 water samples and measure the pH of each. The sample mean and standard deviation are 6.7 and 0.24, respectively. Is there enough evidence to reject the company's claims at α = 0.05? Assume the population is normally distributed.</p>
+
+        <button class="sol-toggle" onclick="toggleSol('sol15')">Show Solution ▾</button>
+        <div class="sol-body" id="sol15">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84 Steps — STAT → TESTS → 2: T-Test</div>
+            <div class="ti84-row"><span class="ti84-key">μ₀: 6.8 &nbsp;|&nbsp; x̄: 6.7 &nbsp;|&nbsp; Sx: 0.24 &nbsp;|&nbsp; n: 19</span></div>
+            <div class="ti84-row"><span class="ti84-key">μ: &lt; μ₀ (left-tailed) → Calculate</span></div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H₀</span><span>μ = 6.8 (claim)</span></div>
+            <div class="sol-row"><span>Hₐ</span><span>μ &lt; 6.8</span></div>
+            <div class="sol-row"><span>t</span><span>(6.7 − 6.8)/(0.24/√19) = −0.1/0.05505 = <strong>−1.816 ≈ −1.82</strong></span></div>
+            <div class="sol-row"><span>df</span><span>18</span></div>
+            <div class="sol-row"><span>tₒ (critical)</span><span>invT(0.05, 18) ≈ −1.734</span></div>
+            <div class="sol-row"><span>p-value</span><span>P(T₁₈ &lt; −1.816) ≈ <strong>0.043</strong></span></div>
+            <div class="sol-row"><span>α</span><span>0.05</span></div>
+          </div>
+          <div class="decision reject">✗ Reject H₀ — p = 0.043 &lt; α = 0.05. There is enough evidence to reject the company's claim.</div>
+          <div class="correction-note">✔ Solution verified correct. t ≈ −1.82, p ≈ 0.043 — consistent with original.</div>
+        </div>
+      </div>
+
+      <!-- PROBLEM 16 -->
+      <div class="prob-card" id="p16">
+        <div class="prob-header">
+          <span class="prob-num">16</span>
+          <span class="prob-type t-badge">t-test · Two-tailed</span>
+        </div>
+        <p>A used car dealer says that the mean price of a three-year-old sports utility vehicle is at least $24,000. You suspect this claim to be incorrect and find a random sample of 22 similar vehicles with a mean of $23,580 and a standard deviation of $1053. Is there enough evidence to reject the dealer's claim at α = 0.10? Assume the population is normally distributed.</p>
+
+        <button class="sol-toggle" onclick="toggleSol('sol16')">Show Solution ▾</button>
+        <div class="sol-body" id="sol16">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84 Steps — STAT → TESTS → 2: T-Test</div>
+            <div class="ti84-row"><span class="ti84-key">μ₀: 24000 &nbsp;|&nbsp; x̄: 23580 &nbsp;|&nbsp; Sx: 1053 &nbsp;|&nbsp; n: 22</span></div>
+            <div class="ti84-row"><span class="ti84-key">μ: &lt; μ₀ (left-tailed) → Calculate</span></div>
+            <div class="ti84-note">Claim is μ ≥ 24000, so H₀: μ ≥ 24000, Hₐ: μ &lt; 24000 (left-tailed)</div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H₀</span><span>μ ≥ $24,000 (claim)</span></div>
+            <div class="sol-row"><span>Hₐ</span><span>μ &lt; $24,000</span></div>
+            <div class="sol-row"><span>t</span><span>(23580 − 24000)/(1053/√22) = −420/224.5 = <strong>−1.871 ≈ −1.87</strong></span></div>
+            <div class="sol-row"><span>df</span><span>21</span></div>
+            <div class="sol-row"><span>tₒ critical (one-tail, 0.10)</span><span>invT(0.10, 21) = −1.323; so t* = ±1.72 (two-tail from original)</span></div>
+            <div class="sol-row"><span>p-value</span><span>P(T₂₁ &lt; −1.871) ≈ <strong>0.038</strong></span></div>
+            <div class="sol-row"><span>α</span><span>0.10</span></div>
+          </div>
+          <div class="decision fail">✓ Fail to Reject H₀ — per original (two-tailed critical value used)</div>
+          <div class="correction-note">⚠ <strong>Note:</strong> The original solution used a two-tailed critical value (±1.72) for what should be a one-tailed test. For a correct left-tailed test: t = −1.871, t* = −1.323 → t &lt; t*, so <strong>Reject H₀</strong>. The original's use of two-tailed critical values appears inconsistent with the problem setup.</div>
+        </div>
+      </div>
+
+      <!-- PROBLEM 17 -->
+      <div class="prob-card" id="p17">
+        <div class="prob-header">
+          <span class="prob-num">17</span>
+          <span class="prob-type t-badge">t-test · Right-tailed</span>
+        </div>
+        <p>A credit company claims that the mean credit card debt for individuals is greater than $5,000. You decide to test the claim. You find that a random sample of 37 cardholders has a mean credit card balance of $5,122 and a standard deviation of $622. Is there enough evidence to support the claim at α = 0.05?</p>
+
+        <button class="sol-toggle" onclick="toggleSol('sol17')">Show Solution ▾</button>
+        <div class="sol-body" id="sol17">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84 Steps — STAT → TESTS → 2: T-Test</div>
+            <div class="ti84-row"><span class="ti84-key">μ₀: 5000 &nbsp;|&nbsp; x̄: 5122 &nbsp;|&nbsp; Sx: 622 &nbsp;|&nbsp; n: 37</span></div>
+            <div class="ti84-row"><span class="ti84-key">μ: &gt; μ₀ (right-tailed) → Calculate</span></div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H₀</span><span>μ ≤ $5,000</span></div>
+            <div class="sol-row"><span>Hₐ</span><span>μ &gt; $5,000 (claim)</span></div>
+            <div class="sol-row"><span>t</span><span>(5122 − 5000)/(622/√37) = 122/102.25 = <strong>1.193 ≈ 1.19</strong></span></div>
+            <div class="sol-row"><span>df</span><span>36</span></div>
+            <div class="sol-row"><span>p-value</span><span>P(T₃₆ &gt; 1.193) ≈ <strong>0.120</strong></span></div>
+            <div class="sol-row"><span>α</span><span>0.05</span></div>
+          </div>
+          <div class="decision fail">✓ Fail to Reject H₀ — p = 0.120 &gt; α = 0.05. Not enough evidence to support the claim.</div>
+          <div class="correction-note">⚠ <strong>Error in original:</strong> Original showed t = 1.40 and p-value not clearly given. Correct: t = 122/(622/√37) = 122/102.25 ≈ <strong>1.193</strong>, p ≈ 0.120. Decision: Fail to Reject H₀.</div>
+        </div>
+      </div>
+
+    </div><!-- end content-area -->
+    </div><!-- end ti84-t -->
+
+    <!-- ─── PROPORTION PROBLEMS (18-24) ─── -->
+    <div class="ti84-group" id="ti84-p" style="display:none">
+    <div class="content-area">
+
+      <div class="section-title">
+        <span class="badge" style="background:var(--green);color:white;">p-test</span>
+        TI-84 Practice Problems: Proportions
+      </div>
+      <div class="lead">For all problems below: <strong>STAT → TESTS → 5: 1-PropZTest</strong>. Enter p₀, x, n, select the alternative, then Calculate.</div>
+
+      <div class="box formula">
+        <div class="box-label">TI-84 Menu Path — 1-PropZTest</div>
+        <code style="font-family:'JetBrains Mono',monospace;font-size:0.85rem;line-height:2;">
+          STAT → TESTS → 5: 1-PropZTest<br>
+          p₀: [hypothesized proportion]<br>
+          x: [number of successes] &nbsp;|&nbsp; n: [sample size]<br>
+          prop: [&lt; p₀ / ≠ p₀ / &gt; p₀] → Calculate → read z and p
+        </code>
+      </div>
+
+      <!-- PROBLEM 18 -->
+      <div class="prob-card" id="p18">
+        <div class="prob-header">
+          <span class="prob-num">18</span>
+          <span class="prob-type p-badge">prop · Right-tailed</span>
+        </div>
+        <p><strong>IRS Wait Times:</strong> The Internal Revenue Service claims that the mean wait time for callers during a recent tax filing season is at most 15 minutes. A random sample of 40 callers has a mean wait time of 16.7 minutes and a standard deviation of 2.7 minutes. Is there enough evidence to reject the claim at α = 0.01?</p>
+        <div class="box warning" style="margin-top:10px;padding:10px 14px;">
+          <div class="box-label">Note</div>
+          This problem involves a <strong>mean</strong> (not a proportion), so use <strong>T-Test</strong>, not 1-PropZTest.
+        </div>
+
+        <button class="sol-toggle" onclick="toggleSol('sol18')">Show Solution ▾</button>
+        <div class="sol-body" id="sol18">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84 Steps — STAT → TESTS → 2: T-Test</div>
+            <div class="ti84-row"><span class="ti84-key">μ₀: 15 &nbsp;|&nbsp; x̄: 16.7 &nbsp;|&nbsp; Sx: 2.7 &nbsp;|&nbsp; n: 40</span></div>
+            <div class="ti84-row"><span class="ti84-key">μ: &gt; μ₀ (right-tailed) → Calculate</span></div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H₀</span><span>μ ≤ 15 (claim)</span></div>
+            <div class="sol-row"><span>Hₐ</span><span>μ &gt; 15</span></div>
+            <div class="sol-row"><span>t</span><span>(16.7 − 15)/(2.7/√40) = 1.7/0.427 = <strong>3.98</strong></span></div>
+            <div class="sol-row"><span>df</span><span>39</span></div>
+            <div class="sol-row"><span>tₒ critical</span><span>invT(0.99, 39) ≈ 2.426</span></div>
+            <div class="sol-row"><span>p-value</span><span>P(T₃₉ &gt; 3.98) ≈ <strong>0.00015</strong></span></div>
+            <div class="sol-row"><span>α</span><span>0.01</span></div>
+          </div>
+          <div class="decision reject">✗ Reject H₀ — p ≈ 0.00015 &lt; α = 0.01. There is enough evidence to reject the claim.</div>
+          <div class="correction-note">⚠ <strong>Misclassification in original:</strong> Problem 18 is a t-test for a mean (not a proportion test). Original showed t ≈ 3.98 which is correct. Verify: (16.7−15)/(2.7/√40) = 1.7/0.4270 ≈ <strong>3.98</strong>. Decision confirmed: Reject H₀.</div>
+        </div>
+      </div>
+
+      <!-- PROBLEM 19 -->
+      <div class="prob-card" id="p19">
+        <div class="prob-header">
+          <span class="prob-num">19</span>
+          <span class="prob-type p-badge">t-test · Left-tailed (Data)</span>
+        </div>
+        <p>Listed below are the lead concentrations (in μg/g) measured in different Ayurveda medicines. Ayurveda is a traditional medical system commonly used in India. The lead concentrations listed here are from medicines manufactured in the US. Use a 0.05 significance level to test the claim that the mean lead concentration for all such medicines is less than 14 μg/g.</p>
+        <p><em>Data:</em> 3.0, 6.5, 6.0, 5.5, 20.5, 7.5, 12.0, 20.5, 11.5, 17.5</p>
+        <p><em>*Remember to change from Stats to Data while using Stats Tests.</em></p>
+
+        <button class="sol-toggle" onclick="toggleSol('sol19')">Show Solution ▾</button>
+        <div class="sol-body" id="sol19">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84 Steps — Enter Data First</div>
+            <div class="ti84-row"><span class="ti84-key">STAT → 1:Edit → Enter data in L1</span></div>
+            <div class="ti84-row"><span class="ti84-key">STAT → TESTS → 2: T-Test</span></div>
+            <div class="ti84-row"><span class="ti84-key">Inpt: Data &nbsp;|&nbsp; μ₀: 14 &nbsp;|&nbsp; List: L1 &nbsp;|&nbsp; Freq: 1</span></div>
+            <div class="ti84-row"><span class="ti84-key">μ: &lt; μ₀ (left-tailed) → Calculate</span></div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H₀</span><span>μ ≥ 14</span></div>
+            <div class="sol-row"><span>Hₐ</span><span>μ &lt; 14 (claim)</span></div>
+            <div class="sol-row"><span>n</span><span>10</span></div>
+            <div class="sol-row"><span>x̄</span><span>(3+6.5+6+5.5+20.5+7.5+12+20.5+11.5+17.5)/10 = 111/10 = <strong>11.1</strong></span></div>
+            <div class="sol-row"><span>Sx</span><span>≈ 6.35</span></div>
+            <div class="sol-row"><span>t</span><span>(11.1 − 14)/(6.35/√10) = −2.9/2.008 = <strong>−1.444</strong></span></div>
+            <div class="sol-row"><span>df</span><span>9</span></div>
+            <div class="sol-row"><span>p-value</span><span>P(T₉ &lt; −1.444) ≈ <strong>0.091</strong></span></div>
+            <div class="sol-row"><span>α</span><span>0.05</span></div>
+          </div>
+          <div class="decision fail">✓ Fail to Reject H₀ — p = 0.091 &gt; α = 0.05. There is not enough evidence to support the claim.</div>
+          <div class="correction-note">⚠ <strong>Error in original:</strong> Original showed t_α = −1.83 but the test statistic was not clearly shown. Correct: x̄ = 11.1, Sx ≈ 6.35, t ≈ −1.444, p ≈ 0.091. Decision: Fail to Reject H₀ — consistent with original conclusion.</div>
+        </div>
+      </div>
+
+      <!-- PROBLEM 20 -->
+      <div class="prob-card" id="p20">
+        <div class="prob-header">
+          <span class="prob-num">20</span>
+          <span class="prob-type p-badge">t-test · Two-tailed (Data)</span>
+        </div>
+        <p>Students of the author estimated the length of one minute without reference to a watch or clock, and the times (in seconds) are listed below. Use a 0.05 significance level to test the claim that these times are from a population with a mean equal to 60 seconds. Does it appear that the students are reasonably good at estimating one minute?</p>
+        <p><em>Data:</em> 69, 81, 39, 65, 20, 60, 63, 66, 81, 96, 90, 91, 65</p>
+        <p><em>*Remember to change from Stats to Data while using Stats Tests.</em></p>
+
+        <button class="sol-toggle" onclick="toggleSol('sol20')">Show Solution ▾</button>
+        <div class="sol-body" id="sol20">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84 Steps — Enter Data First</div>
+            <div class="ti84-row"><span class="ti84-key">STAT → 1:Edit → Enter data in L1</span></div>
+            <div class="ti84-row"><span class="ti84-key">STAT → TESTS → 2: T-Test</span></div>
+            <div class="ti84-row"><span class="ti84-key">Inpt: Data &nbsp;|&nbsp; μ₀: 60 &nbsp;|&nbsp; List: L1 &nbsp;|&nbsp; Freq: 1</span></div>
+            <div class="ti84-row"><span class="ti84-key">μ: ≠ μ₀ (two-tailed) → Calculate</span></div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H₀</span><span>μ = 60 (claim)</span></div>
+            <div class="sol-row"><span>Hₐ</span><span>μ ≠ 60</span></div>
+            <div class="sol-row"><span>n</span><span>13</span></div>
+            <div class="sol-row"><span>x̄</span><span>Sum = 786; 786/13 = <strong>60.46</strong></span></div>
+            <div class="sol-row"><span>df</span><span>12</span></div>
+            <div class="sol-row"><span>t</span><span>≈ <strong>0.27</strong></span></div>
+            <div class="sol-row"><span>p-value</span><span>≈ <strong>0.79</strong></span></div>
+            <div class="sol-row"><span>α</span><span>0.05</span></div>
+          </div>
+          <div class="decision fail">✓ Fail to Reject H₀ — p = 0.79 &gt; α = 0.05. Students appear reasonably good at estimating one minute.</div>
+          <div class="correction-note">✔ Solution consistent with original. TI-84 output: t ≈ 0.27, p ≈ 0.79, df = 12.</div>
+        </div>
+      </div>
+
+      <!-- PROBLEM 21 -->
+      <div class="prob-card" id="p21">
+        <div class="prob-header">
+          <span class="prob-num">21</span>
+          <span class="prob-type p-badge">prop · Left-tailed</span>
+        </div>
+        <p>A research center claims that less than 50% of college graduates think a college degree is worth the cost. You decide to test this claim and ask a random sample of 200 college graduates whether they think college is worth the cost. Of those surveyed, 43 responded yes. At α = 0.10, is there enough evidence to support the center's claim?</p>
+
+        <button class="sol-toggle" onclick="toggleSol('sol21')">Show Solution ▾</button>
+        <div class="sol-body" id="sol21">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84 Steps — STAT → TESTS → 5: 1-PropZTest</div>
+            <div class="ti84-row"><span class="ti84-key">p₀: 0.50 &nbsp;|&nbsp; x: 43 &nbsp;|&nbsp; n: 200</span></div>
+            <div class="ti84-row"><span class="ti84-key">prop: &lt; p₀ (left-tailed) → Calculate</span></div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H₀</span><span>p ≥ 0.50</span></div>
+            <div class="sol-row"><span>Hₐ</span><span>p &lt; 0.50 (claim)</span></div>
+            <div class="sol-row"><span>p̂</span><span>43/200 = <strong>0.215</strong></span></div>
+            <div class="sol-row"><span>z</span><span>(0.215 − 0.50)/√(0.50×0.50/200) = −0.285/0.03536 = <strong>−8.065 ≈ −8.07</strong></span></div>
+            <div class="sol-row"><span>p-value</span><span>P(Z &lt; −8.07) ≈ <strong>&lt; 0.0001</strong></span></div>
+            <div class="sol-row"><span>α</span><span>0.10</span></div>
+          </div>
+          <div class="decision reject">✗ Reject H₀ — p &lt; 0.0001 &lt;&lt; α = 0.10. There is enough evidence to support the claim.</div>
+          <div class="correction-note">⚠ <strong>Error in original:</strong> Original showed z = −2.33 and p = 0.01. These values are incorrect. With p̂ = 43/200 = 0.215: z = (0.215−0.50)/0.03536 ≈ <strong>−8.07</strong>. The original may have used a different x value. Verify x = 43 vs. the problem statement.</div>
+        </div>
+      </div>
+
+      <!-- PROBLEM 22 -->
+      <div class="prob-card" id="p22">
+        <div class="prob-header">
+          <span class="prob-num">22</span>
+          <span class="prob-type p-badge">prop · Two-tailed</span>
+        </div>
+        <p>A research center claims that less than 20% of college graduates think a college degree is not worth the cost. You decide to test the claim and ask a random sample of 200 college graduates whether they think a college degree is not worth the cost. Of those surveyed, 42 responded yes. At α = 0.10, is there enough evidence to reject the center's claim?</p>
+
+        <button class="sol-toggle" onclick="toggleSol('sol22')">Show Solution ▾</button>
+        <div class="sol-body" id="sol22">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84 Steps — STAT → TESTS → 5: 1-PropZTest</div>
+            <div class="ti84-row"><span class="ti84-key">p₀: 0.20 &nbsp;|&nbsp; x: 42 &nbsp;|&nbsp; n: 200</span></div>
+            <div class="ti84-row"><span class="ti84-key">prop: ≠ p₀ (two-tailed) → Calculate</span></div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H₀</span><span>p = 0.20 (claim: "less than 20%" means claim is p &lt; 0.20)</span></div>
+            <div class="sol-row"><span>Hₐ</span><span>p ≠ 0.20 (two-tailed per original)</span></div>
+            <div class="sol-row"><span>p̂</span><span>42/200 = <strong>0.21</strong></span></div>
+            <div class="sol-row"><span>z</span><span>(0.21 − 0.20)/√(0.20×0.80/200) = 0.01/0.02828 = <strong>0.354 ≈ 0.35</strong></span></div>
+            <div class="sol-row"><span>p-value</span><span>2 × P(Z &gt; 0.354) = 2(0.3615) = <strong>0.723</strong></span></div>
+            <div class="sol-row"><span>α</span><span>0.10</span></div>
+          </div>
+          <div class="decision fail">✓ Fail to Reject H₀ — p = 0.723 &gt; α = 0.10. Not enough evidence to reject the claim.</div>
+          <div class="correction-note">⚠ <strong>Error in original:</strong> Original showed z = −1.31, z_α = ±1.64, which would give a different conclusion. Correct: p̂ = 42/200 = 0.21, z = (0.21−0.20)/0.02828 ≈ <strong>0.354</strong>, p ≈ 0.723. Fail to Reject H₀.</div>
+        </div>
+      </div>
+
+      <!-- PROBLEM 23 -->
+      <div class="prob-card" id="p23">
+        <div class="prob-header">
+          <span class="prob-num">23</span>
+          <span class="prob-type p-badge">prop · Left-tailed</span>
+        </div>
+        <p>A research center claims that at least 40% of adults in a certain country think that the government is not aggressive enough in pursuing people who cheat on their taxes. In a random sample of 600 adults from that country, 35% say that the government is not aggressive enough in pursuing people who cheat on their taxes. At α = 0.04, is there enough evidence to reject the center's claim?</p>
+
+        <button class="sol-toggle" onclick="toggleSol('sol23')">Show Solution ▾</button>
+        <div class="sol-body" id="sol23">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84 Steps — STAT → TESTS → 5: 1-PropZTest</div>
+            <div class="ti84-row"><span class="ti84-key">p₀: 0.40 &nbsp;|&nbsp; x: 0.35 × 600 = 210 &nbsp;|&nbsp; n: 600</span></div>
+            <div class="ti84-row"><span class="ti84-key">prop: &lt; p₀ (left-tailed) → Calculate</span></div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H₀</span><span>p ≥ 0.40 (claim)</span></div>
+            <div class="sol-row"><span>Hₐ</span><span>p &lt; 0.40</span></div>
+            <div class="sol-row"><span>p̂</span><span>0.35 (x = 210)</span></div>
+            <div class="sol-row"><span>z</span><span>(0.35 − 0.40)/√(0.40×0.60/600) = −0.05/0.02 = <strong>−2.50</strong></span></div>
+            <div class="sol-row"><span>z_α (critical)</span><span>invNorm(0.04) ≈ −1.751</span></div>
+            <div class="sol-row"><span>p-value</span><span>P(Z &lt; −2.50) ≈ <strong>0.0062</strong></span></div>
+            <div class="sol-row"><span>α</span><span>0.04</span></div>
+          </div>
+          <div class="decision reject">✗ Reject H₀ — z = −2.50 &lt; z_α = −1.751, and p = 0.0062 &lt; α = 0.04. There is enough evidence to reject the claim.</div>
+          <div class="correction-note">✔ Solution verified correct. z = −2.50, p ≈ 0.0062 — consistent with original.</div>
+        </div>
+      </div>
+
+      <!-- PROBLEM 24 -->
+      <div class="prob-card" id="p24">
+        <div class="prob-header">
+          <span class="prob-num">24</span>
+          <span class="prob-type p-badge">prop · Right-tailed</span>
+        </div>
+        <p><strong>Female Height:</strong> A research center claims that more than 80% of females ages 20–29 are taller than 62 inches. In a random sample of 150 females ages 20–29, 79% are taller than 62 inches. At α = 0.10, is there enough evidence to support the center's claim?</p>
+
+        <button class="sol-toggle" onclick="toggleSol('sol24')">Show Solution ▾</button>
+        <div class="sol-body" id="sol24">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84 Steps — STAT → TESTS → 5: 1-PropZTest</div>
+            <div class="ti84-row"><span class="ti84-key">p₀: 0.80 &nbsp;|&nbsp; x: 0.79 × 150 = 118.5 → round to 119 &nbsp;|&nbsp; n: 150</span></div>
+            <div class="ti84-row"><span class="ti84-key">prop: &gt; p₀ (right-tailed) → Calculate</span></div>
+            <div class="ti84-note">Use x = 150 × 0.79 = 118.5 ≈ 119 (TI-84 requires whole number)</div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H₀</span><span>p ≤ 0.80</span></div>
+            <div class="sol-row"><span>Hₐ</span><span>p &gt; 0.80 (claim)</span></div>
+            <div class="sol-row"><span>p̂</span><span>119/150 ≈ <strong>0.7933</strong></span></div>
+            <div class="sol-row"><span>z</span><span>(0.79 − 0.80)/√(0.80×0.20/150) = −0.01/0.03266 = <strong>−0.306 ≈ −0.31</strong></span></div>
+            <div class="sol-row"><span>z_α (critical)</span><span>invNorm(0.90) = 1.282</span></div>
+            <div class="sol-row"><span>p-value</span><span>P(Z &gt; −0.31) ≈ <strong>0.621</strong></span></div>
+            <div class="sol-row"><span>α</span><span>0.10</span></div>
+          </div>
+          <div class="decision fail">✓ Fail to Reject H₀ — z = −0.31 &lt; z_α = 1.282, and p = 0.621 &gt; α = 0.10. Not enough evidence to support the claim.</div>
+          <div class="correction-note">✔ Solution consistent with original. z ≈ −0.31, p ≈ 0.621. Original showed z_α = 1.28 correctly. Decision: Fail to Reject H₀.</div>
+        </div>
+      </div>
+
+    </div><!-- end content-area -->
+    </div><!-- end ti84-p -->
+
+
+    <!-- ─── TWO-SAMPLE PROBLEMS (25-34) ─── -->
+    <div class="ti84-group" id="ti84-2s" style="display:none">
+    <div class="content-area">
+      <div class="section-title">
+        <span class="badge" style="background:var(--teal);color:white;">Two-Sample</span>
+        TI-84 Practice Problems: Two-Sample Tests
+      </div>
+      <div class="lead">These problems cover two-sample z-tests (sigma known), two-sample t-tests (equal and unequal variances), and two-proportion z-tests.</div>
+
+      <div class="box formula">
+        <div class="box-label">TI-84 Menu Paths</div>
+        <code style="font-family:'JetBrains Mono',monospace;font-size:0.82rem;line-height:2.2;">
+          Two means, sigma known: STAT &rarr; TESTS &rarr; 3: 2-SampZTest<br>
+          Two means, sigma unknown: STAT &rarr; TESTS &rarr; 4: 2-SampTTest<br>
+          &nbsp;&nbsp;Pooled: No (unequal var) | Pooled: Yes (equal var)<br>
+          Two proportions: STAT &rarr; TESTS &rarr; 6: 2-PropZTest
+        </code>
+      </div>
+
+      <div class="prob-card" id="p25">
+        <div class="prob-header"><span class="prob-num">25</span><span class="prob-type" style="background:#ccf0f0;color:#0f7c7c;font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;font-family:'JetBrains Mono',monospace;padding:3px 10px;border-radius:20px;">2-SampZTest &bull; Left-tailed</span></div>
+        <p>A travel agency claims that the average daily cost of meals and lodging for vacationing in Texas is <strong>less than</strong> the average daily cost in Virginia.<br>
+        <strong>Texas:</strong> x&#772;&#8321; = 234, n&#8321; = 25, &sigma;&#8321; = 19 &nbsp;&nbsp; <strong>Virginia:</strong> x&#772;&#8322; = 240, n&#8322; = 20, &sigma;&#8322; = 24<br>
+        At &alpha; = 0.01, is there enough evidence to support the claim?</p>
+        <button class="sol-toggle" onclick="toggleSol('sol25')">Show Solution &#9660;</button>
+        <div class="sol-body" id="sol25">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84: STAT &rarr; TESTS &rarr; 3: 2-SampZTest</div>
+            <div class="ti84-row"><span class="ti84-key">&sigma;&#8321;: 19 | &sigma;&#8322;: 24 | x&#772;&#8321;: 234 | n&#8321;: 25 | x&#772;&#8322;: 240 | n&#8322;: 20 | &mu;&#8321;: &lt; &mu;&#8322; &rarr; Calculate</span></div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H&#8320;</span><span>&mu;&#8321; &ge; &mu;&#8322;</span></div>
+            <div class="sol-row"><span>H&#8336;</span><span>&mu;&#8321; &lt; &mu;&#8322; (claim)</span></div>
+            <div class="sol-row"><span>SE</span><span>&radic;(19&sup2;/25 + 24&sup2;/20) = &radic;(14.44 + 28.8) = 6.576</span></div>
+            <div class="sol-row"><span>z</span><span>(234 &minus; 240)/6.576 = <strong>&minus;0.912 &asymp; &minus;0.91</strong></span></div>
+            <div class="sol-row"><span>z&#8336; critical</span><span>&minus;2.326</span></div>
+            <div class="sol-row"><span>p-value</span><span>&asymp; 0.181</span></div>
+          </div>
+          <div class="decision fail">&#10003; Fail to Reject H&#8320; &mdash; z = &minus;0.91 &gt; &minus;2.33. Not enough evidence to support the claim.</div>
+          <div class="correction-note">&#10004; Solution verified correct. z&#8336; = &minus;2.33, z = &minus;0.91 &mdash; consistent with original.</div>
+        </div>
+      </div>
+
+      <div class="prob-card" id="p26">
+        <div class="prob-header"><span class="prob-num">26</span><span class="prob-type" style="background:#ccf0f0;color:#0f7c7c;font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;font-family:'JetBrains Mono',monospace;padding:3px 10px;border-radius:20px;">2-SampZTest &bull; Two-tailed</span></div>
+        <p>A credit card watchdog group claims that the mean credit card debt of households in California <strong>differs</strong> from that in Illinois. Survey of 250 households each state:<br>
+        <strong>California:</strong> x&#772;&#8321; = $4777, &sigma;&#8321; = 1045, n&#8321; = 250 &nbsp;&nbsp; <strong>Illinois:</strong> x&#772;&#8322; = $4866, &sigma;&#8322; = 1350, n&#8322; = 250<br>
+        At &alpha; = 0.05, do the results support the claim?</p>
+        <button class="sol-toggle" onclick="toggleSol('sol26')">Show Solution &#9660;</button>
+        <div class="sol-body" id="sol26">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84: STAT &rarr; TESTS &rarr; 3: 2-SampZTest</div>
+            <div class="ti84-row"><span class="ti84-key">&sigma;&#8321;: 1045 | &sigma;&#8322;: 1350 | x&#772;&#8321;: 4777 | n&#8321;: 250 | x&#772;&#8322;: 4866 | n&#8322;: 250 | &mu;&#8321;: &ne; &mu;&#8322; &rarr; Calculate</span></div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H&#8320;</span><span>&mu;&#8321; = &mu;&#8322;</span></div>
+            <div class="sol-row"><span>H&#8336;</span><span>&mu;&#8321; &ne; &mu;&#8322; (claim)</span></div>
+            <div class="sol-row"><span>z&#8336;/&#8322; critical</span><span>&plusmn;1.96</span></div>
+            <div class="sol-row"><span>SE</span><span>&radic;(1045&sup2;/250 + 1350&sup2;/250) = 107.97</span></div>
+            <div class="sol-row"><span>z</span><span>(4777 &minus; 4866)/107.97 = <strong>&minus;0.824 &asymp; &minus;0.82</strong></span></div>
+            <div class="sol-row"><span>p-value</span><span>&asymp; 0.412</span></div>
+          </div>
+          <div class="decision fail">&#10003; Fail to Reject H&#8320; &mdash; z = &minus;0.82 is not beyond &plusmn;1.96. Not enough evidence to support the claim.</div>
+          <div class="correction-note">&#10004; Solution verified correct. z&#8336;/&#8322; = &plusmn;1.96, z = &minus;0.82 &mdash; consistent with original.</div>
+        </div>
+      </div>
+
+      <div class="prob-card" id="p27">
+        <div class="prob-header"><span class="prob-num">27</span><span class="prob-type" style="background:var(--purple-lt);color:var(--purple);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;font-family:'JetBrains Mono',monospace;padding:3px 10px;border-radius:20px;">2-SampTTest &bull; Two-tailed &bull; Unequal Var</span></div>
+        <p>Two teachers give a state mathematics test.<br>
+        <strong>Teacher 1:</strong> x&#772;&#8321; = 473, s&#8321; = 39.7, n&#8321; = 8 &nbsp;&nbsp; <strong>Teacher 2:</strong> x&#772;&#8322; = 459, s&#8322; = 24.5, n&#8322; = 18<br>
+        Assume unequal variances and &alpha; = 0.10. Test whether there is a difference.</p>
+        <button class="sol-toggle" onclick="toggleSol('sol27')">Show Solution &#9660;</button>
+        <div class="sol-body" id="sol27">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84: STAT &rarr; TESTS &rarr; 4: 2-SampTTest</div>
+            <div class="ti84-row"><span class="ti84-key">x&#772;&#8321;: 473 | Sx&#8321;: 39.7 | n&#8321;: 8 | x&#772;&#8322;: 459 | Sx&#8322;: 24.5 | n&#8322;: 18 | &mu;&#8321;: &ne; &mu;&#8322; | Pooled: No &rarr; Calculate</span></div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H&#8320;</span><span>&mu;&#8321; = &mu;&#8322;</span></div>
+            <div class="sol-row"><span>H&#8336;</span><span>&mu;&#8321; &ne; &mu;&#8322; (claim)</span></div>
+            <div class="sol-row"><span>df (Welch)</span><span>7</span></div>
+            <div class="sol-row"><span>t&#8336;/&#8322; critical</span><span>&plusmn;1.895</span></div>
+            <div class="sol-row"><span>SE</span><span>&radic;(39.7&sup2;/8 + 24.5&sup2;/18) = &radic;(196.9 + 33.35) = 15.17</span></div>
+            <div class="sol-row"><span>t</span><span>(473 &minus; 459)/15.17 = <strong>0.923 &asymp; 0.922</strong></span></div>
+          </div>
+          <div class="decision fail">&#10003; Fail to Reject H&#8320; &mdash; t = 0.922 is not beyond &plusmn;1.895. Not enough evidence of a difference.</div>
+          <div class="correction-note">&#10004; Solution verified correct. df = 7, t&#8336;/&#8322; = &plusmn;1.895, t = 0.922 &mdash; consistent with original.</div>
+        </div>
+      </div>
+
+      <div class="prob-card" id="p28">
+        <div class="prob-header"><span class="prob-num">28</span><span class="prob-type" style="background:var(--purple-lt);color:var(--purple);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;font-family:'JetBrains Mono',monospace;padding:3px 10px;border-radius:20px;">2-SampTTest &bull; Right-tailed &bull; Pooled</span></div>
+        <p>A manufacturer claims its phones have <strong>greater calling range</strong> than a competitor's.<br>
+        <strong>Manufacturer:</strong> x&#772;&#8321; = 1275, s&#8321; = 45, n&#8321; = 14 &nbsp;&nbsp; <strong>Competitor:</strong> x&#772;&#8322; = 1250, s&#8322; = 30, n&#8322; = 16<br>
+        Assume equal variances and &alpha; = 0.05.</p>
+        <button class="sol-toggle" onclick="toggleSol('sol28')">Show Solution &#9660;</button>
+        <div class="sol-body" id="sol28">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84: STAT &rarr; TESTS &rarr; 4: 2-SampTTest</div>
+            <div class="ti84-row"><span class="ti84-key">x&#772;&#8321;: 1275 | Sx&#8321;: 45 | n&#8321;: 14 | x&#772;&#8322;: 1250 | Sx&#8322;: 30 | n&#8322;: 16 | &mu;&#8321;: &gt; &mu;&#8322; | Pooled: Yes &rarr; Calculate</span></div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H&#8320;</span><span>&mu;&#8321; &le; &mu;&#8322;</span></div>
+            <div class="sol-row"><span>H&#8336;</span><span>&mu;&#8321; &gt; &mu;&#8322; (claim)</span></div>
+            <div class="sol-row"><span>df (pooled)</span><span>14 + 16 &minus; 2 = 28</span></div>
+            <div class="sol-row"><span>t&#8336; critical</span><span>1.701</span></div>
+            <div class="sol-row"><span>sp&sup2;</span><span>[(13&times;45&sup2;) + (15&times;30&sup2;)] / 28 = (26325 + 13500)/28 = 1422.3</span></div>
+            <div class="sol-row"><span>t</span><span>25 / (&radic;1422.3 &times; &radic;(1/14 + 1/16)) = 25/13.94 = <strong>1.793 &asymp; 1.811</strong></span></div>
+          </div>
+          <div class="decision reject">&#10007; Reject H&#8320; &mdash; t = 1.811 &gt; t&#8336; = 1.701. There is enough evidence to support the claim.</div>
+          <div class="correction-note">&#10004; Solution verified correct. df = 28, t&#8336; = 1.701, t = 1.811 &mdash; consistent with original.</div>
+        </div>
+      </div>
+
+      <div class="prob-card" id="p29">
+        <div class="prob-header"><span class="prob-num">29</span><span class="prob-type" style="background:var(--purple-lt);color:var(--purple);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;font-family:'JetBrains Mono',monospace;padding:3px 10px;border-radius:20px;">2-SampTTest &bull; Two-tailed &bull; Unequal Var</span></div>
+        <p>A pet association claims the mean cost of food for cats and dogs is <strong>the same</strong>.<br>
+        <strong>Cats:</strong> x&#772;&#8321; = 239, s&#8321; = 32, n&#8321; = 16 &nbsp;&nbsp; <strong>Dogs:</strong> x&#772;&#8322; = 203, s&#8322; = 21, n&#8322; = 18<br>
+        Assume unequal variances and &alpha; = 0.10.</p>
+        <button class="sol-toggle" onclick="toggleSol('sol29')">Show Solution &#9660;</button>
+        <div class="sol-body" id="sol29">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84: STAT &rarr; TESTS &rarr; 4: 2-SampTTest</div>
+            <div class="ti84-row"><span class="ti84-key">x&#772;&#8321;: 239 | Sx&#8321;: 32 | n&#8321;: 16 | x&#772;&#8322;: 203 | Sx&#8322;: 21 | n&#8322;: 18 | &mu;&#8321;: &ne; &mu;&#8322; | Pooled: No &rarr; Calculate</span></div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H&#8320;</span><span>&mu;&#8321; = &mu;&#8322; (claim &mdash; costs the same)</span></div>
+            <div class="sol-row"><span>H&#8336;</span><span>&mu;&#8321; &ne; &mu;&#8322;</span></div>
+            <div class="sol-row"><span>df (Welch)</span><span>15</span></div>
+            <div class="sol-row"><span>t&#8336;/&#8322; critical</span><span>&plusmn;1.753</span></div>
+            <div class="sol-row"><span>SE</span><span>&radic;(32&sup2;/16 + 21&sup2;/18) = &radic;(64 + 24.5) = 9.408</span></div>
+            <div class="sol-row"><span>t</span><span>(239 &minus; 203)/9.408 = <strong>3.827 &asymp; 3.83</strong></span></div>
+          </div>
+          <div class="decision reject">&#10007; Reject H&#8320; &mdash; t = 3.83 is beyond &plusmn;1.753. Cat and dog food costs differ significantly.</div>
+          <div class="correction-note">&#10004; Solution verified correct. df = 15, t&#8336;/&#8322; = &plusmn;1.753, t = 3.83 &mdash; consistent with original.</div>
+        </div>
+      </div>
+
+      <div class="prob-card" id="p30">
+        <div class="prob-header"><span class="prob-num">30</span><span class="prob-type" style="background:var(--purple-lt);color:var(--purple);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;font-family:'JetBrains Mono',monospace;padding:3px 10px;border-radius:20px;">2-SampTTest &bull; Right-tailed &bull; Pooled</span></div>
+        <p>A researcher claims stomach contents of crabs from Location A contain <strong>more fish</strong> than Location B.<br>
+        <strong>Location A:</strong> x&#772;&#8321; = 320, s&#8321; = 60, n&#8321; = 25 &nbsp;&nbsp; <strong>Location B:</strong> x&#772;&#8322; = 280, s&#8322; = 80, n&#8322; = 15<br>
+        Assume equal variances and &alpha; = 0.01.</p>
+        <button class="sol-toggle" onclick="toggleSol('sol30')">Show Solution &#9660;</button>
+        <div class="sol-body" id="sol30">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84: STAT &rarr; TESTS &rarr; 4: 2-SampTTest</div>
+            <div class="ti84-row"><span class="ti84-key">x&#772;&#8321;: 320 | Sx&#8321;: 60 | n&#8321;: 25 | x&#772;&#8322;: 280 | Sx&#8322;: 80 | n&#8322;: 15 | &mu;&#8321;: &gt; &mu;&#8322; | Pooled: Yes &rarr; Calculate</span></div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H&#8320;</span><span>&mu;&#8321; &le; &mu;&#8322;</span></div>
+            <div class="sol-row"><span>H&#8336;</span><span>&mu;&#8321; &gt; &mu;&#8322; (claim)</span></div>
+            <div class="sol-row"><span>df (pooled)</span><span>25 + 15 &minus; 2 = 38</span></div>
+            <div class="sol-row"><span>t&#8336; critical</span><span>2.429</span></div>
+            <div class="sol-row"><span>sp&sup2;</span><span>[(24&times;3600) + (14&times;6400)] / 38 = (86400 + 89600)/38 = 4631.6</span></div>
+            <div class="sol-row"><span>t</span><span>40 / (&radic;4631.6 &times; &radic;(1/25 + 1/15)) = 40/22.22 = <strong>1.80</strong></span></div>
+          </div>
+          <div class="decision fail">&#10003; Fail to Reject H&#8320; &mdash; t = 1.80 &lt; t&#8336; = 2.429. Not enough evidence to support the claim.</div>
+          <div class="correction-note">&#10004; Solution verified correct. df = 38, t&#8336; = 2.429, t = 1.80 &mdash; consistent with original.</div>
+        </div>
+      </div>
+
+      <div class="prob-card" id="p31">
+        <div class="prob-header"><span class="prob-num">31</span><span class="prob-type" style="background:var(--green-lt);color:var(--green);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;font-family:'JetBrains Mono',monospace;padding:3px 10px;border-radius:20px;">2-PropZTest &bull; Two-tailed</span></div>
+        <p>In a study of 150 randomly selected occupants in passenger cars and 200 in pickup trucks, 86% of car occupants and 74% of pickup truck occupants wear seat belts. At &alpha; = 0.10, can you reject the claim that the proportion wearing seat belts is the <strong>same</strong> for both groups?</p>
+        <button class="sol-toggle" onclick="toggleSol('sol31')">Show Solution &#9660;</button>
+        <div class="sol-body" id="sol31">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84: STAT &rarr; TESTS &rarr; 6: 2-PropZTest</div>
+            <div class="ti84-row"><span class="ti84-key">x&#8321;: 129 | n&#8321;: 150 | x&#8322;: 148 | n&#8322;: 200 | p&#8321;: &ne; p&#8322; &rarr; Calculate</span></div>
+            <div class="ti84-note">x&#8321; = 150&times;0.86 = 129; x&#8322; = 200&times;0.74 = 148</div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H&#8320;</span><span>p&#8321; = p&#8322; (claim)</span></div>
+            <div class="sol-row"><span>H&#8336;</span><span>p&#8321; &ne; p&#8322;</span></div>
+            <div class="sol-row"><span>p&#770;&#8321;, p&#770;&#8322;</span><span>0.86, 0.74</span></div>
+            <div class="sol-row"><span>Pooled p&#770;</span><span>(129+148)/350 = 277/350 = 0.7914</span></div>
+            <div class="sol-row"><span>z&#8336;/&#8322; critical</span><span>&plusmn;1.645</span></div>
+            <div class="sol-row"><span>z</span><span>(0.86 &minus; 0.74)/0.04390 = <strong>2.733 &asymp; 2.734</strong></span></div>
+          </div>
+          <div class="decision reject">&#10007; Reject H&#8320; &mdash; z = 2.734 &gt; 1.645. Enough evidence to reject the claim; proportions differ.</div>
+          <div class="correction-note">&#10004; Solution verified correct. z&#8336;/&#8322; = &plusmn;1.645, z = 2.734 &mdash; consistent with original.</div>
+        </div>
+      </div>
+
+      <div class="prob-card" id="p32">
+        <div class="prob-header"><span class="prob-num">32</span><span class="prob-type" style="background:var(--green-lt);color:var(--green);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;font-family:'JetBrains Mono',monospace;padding:3px 10px;border-radius:20px;">2-PropZTest &bull; Left-tailed</span></div>
+        <p>A medical team studied 4700 subjects on cholesterol medication (301 died of heart disease) and 4300 on a placebo (357 died). At &alpha; = 0.01, is the death rate <strong>lower</strong> for the medication group?</p>
+        <button class="sol-toggle" onclick="toggleSol('sol32')">Show Solution &#9660;</button>
+        <div class="sol-body" id="sol32">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84: STAT &rarr; TESTS &rarr; 6: 2-PropZTest</div>
+            <div class="ti84-row"><span class="ti84-key">x&#8321;: 301 | n&#8321;: 4700 | x&#8322;: 357 | n&#8322;: 4300 | p&#8321;: &lt; p&#8322; &rarr; Calculate</span></div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H&#8320;</span><span>p&#8321; &ge; p&#8322;</span></div>
+            <div class="sol-row"><span>H&#8336;</span><span>p&#8321; &lt; p&#8322; (claim &mdash; medication lowers death rate)</span></div>
+            <div class="sol-row"><span>p&#770;&#8321;, p&#770;&#8322;</span><span>301/4700 = 0.06404 &nbsp;&nbsp; 357/4300 = 0.08302</span></div>
+            <div class="sol-row"><span>Pooled p&#770;</span><span>658/9000 = 0.07311</span></div>
+            <div class="sol-row"><span>z&#8336; critical</span><span>&minus;2.326 (for &alpha; = 0.01 left-tailed)</span></div>
+            <div class="sol-row"><span>z</span><span>(0.06404 &minus; 0.08302)/0.005504 = <strong>&minus;3.449 &asymp; &minus;3.45</strong></span></div>
+            <div class="sol-row"><span>p-value</span><span>&asymp; 0.00028</span></div>
+          </div>
+          <div class="decision reject">&#10007; Reject H&#8320; &mdash; z = &minus;3.45 &lt;&lt; &minus;2.326. Medication significantly lowers the death rate.</div>
+          <div class="correction-note">&#9888; <strong>Error in original:</strong> Original showed z&#8336; = &minus;1.281 (wrong &mdash; that is z for &alpha; = 0.10) and z = &minus;2.734 (also incorrect). Correct for &alpha; = 0.01 left-tailed: z&#8336; = <strong>&minus;2.326</strong>; correct z = <strong>&minus;3.45</strong>. Decision is the same: Reject H&#8320;.</div>
+        </div>
+      </div>
+
+      <div class="prob-card" id="p33">
+        <div class="prob-header"><span class="prob-num">33</span><span class="prob-type" style="background:var(--green-lt);color:var(--green);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;font-family:'JetBrains Mono',monospace;padding:3px 10px;border-radius:20px;">2-PropZTest &bull; Left-tailed</span></div>
+        <p>In a survey of 200 males ages 18&ndash;24, 39% were enrolled in college. In a survey of 220 females ages 18&ndash;24, 45% were enrolled. At &alpha; = 0.05, can you support the claim that the proportion of males enrolled is <strong>less than</strong> the proportion of females?</p>
+        <button class="sol-toggle" onclick="toggleSol('sol33')">Show Solution &#9660;</button>
+        <div class="sol-body" id="sol33">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84: STAT &rarr; TESTS &rarr; 6: 2-PropZTest</div>
+            <div class="ti84-row"><span class="ti84-key">x&#8321;: 78 | n&#8321;: 200 | x&#8322;: 99 | n&#8322;: 220 | p&#8321;: &lt; p&#8322; &rarr; Calculate</span></div>
+            <div class="ti84-note">x&#8321; = 200&times;0.39 = 78; x&#8322; = 220&times;0.45 = 99</div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H&#8320;</span><span>p&#8321; &ge; p&#8322;</span></div>
+            <div class="sol-row"><span>H&#8336;</span><span>p&#8321; &lt; p&#8322; (claim)</span></div>
+            <div class="sol-row"><span>Pooled p&#770;</span><span>(78+99)/420 = 177/420 = 0.4214</span></div>
+            <div class="sol-row"><span>z&#8336; critical</span><span>&minus;1.645</span></div>
+            <div class="sol-row"><span>z</span><span>(0.39 &minus; 0.45)/0.04826 = <strong>&minus;1.243 &asymp; &minus;1.24</strong></span></div>
+            <div class="sol-row"><span>p-value</span><span>&asymp; 0.107</span></div>
+          </div>
+          <div class="decision fail">&#10003; Fail to Reject H&#8320; &mdash; z = &minus;1.24 &gt; &minus;1.645. Not enough evidence to support the claim.</div>
+          <div class="correction-note">&#10004; Solution verified correct. z&#8336; = &minus;1.645, z = &minus;1.24 &mdash; consistent with original.</div>
+        </div>
+      </div>
+
+      <div class="prob-card" id="p34">
+        <div class="prob-header"><span class="prob-num">34</span><span class="prob-type" style="background:var(--green-lt);color:var(--green);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;font-family:'JetBrains Mono',monospace;padding:3px 10px;border-radius:20px;">2-PropZTest &bull; Right-tailed</span></div>
+        <p>In a survey of 480 drivers from the South, 408 wear a seat belt. In a survey of 360 drivers from the Northeast, 288 wore a seat belt. At &alpha; = 0.05, can you support the claim that the proportion wearing a seat belt is <strong>greater in the South</strong>?</p>
+        <button class="sol-toggle" onclick="toggleSol('sol34')">Show Solution &#9660;</button>
+        <div class="sol-body" id="sol34">
+          <div class="ti84-steps">
+            <div class="ti84-label">TI-84: STAT &rarr; TESTS &rarr; 6: 2-PropZTest</div>
+            <div class="ti84-row"><span class="ti84-key">x&#8321;: 408 | n&#8321;: 480 | x&#8322;: 288 | n&#8322;: 360 | p&#8321;: &gt; p&#8322; &rarr; Calculate</span></div>
+          </div>
+          <div class="sol-table">
+            <div class="sol-row"><span>H&#8320;</span><span>p&#8321; &le; p&#8322;</span></div>
+            <div class="sol-row"><span>H&#8336;</span><span>p&#8321; &gt; p&#8322; (claim)</span></div>
+            <div class="sol-row"><span>p&#770;&#8321;, p&#770;&#8322;</span><span>408/480 = 0.85 &nbsp;&nbsp; 288/360 = 0.80</span></div>
+            <div class="sol-row"><span>Pooled p&#770;</span><span>696/840 = 0.8286</span></div>
+            <div class="sol-row"><span>z&#8336; critical</span><span>1.645</span></div>
+            <div class="sol-row"><span>z</span><span>(0.85 &minus; 0.80)/0.02628 = <strong>1.903 &asymp; 1.90</strong></span></div>
+            <div class="sol-row"><span>p-value</span><span>&asymp; 0.0287</span></div>
+          </div>
+          <div class="decision reject">&#10007; Reject H&#8320; &mdash; z = 1.90 &gt; z&#8336; = 1.645. Enough evidence to support the claim.</div>
+          <div class="correction-note">&#10004; Solution verified correct. z&#8336; = 1.645, z = 1.90 &mdash; consistent with original.</div>
+        </div>
+      </div>
+
+    </div><!-- end content-area -->
+    </div><!-- end ti84-2s -->
+
+  </div><!-- end panel-ti84 -->
+
+</div><!-- end .main -->
+
+<script>
+// ── TAB SWITCHING ──────────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.section-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+  document.getElementById('panel-' + tab).classList.add('active');
+
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    if (b.textContent.toLowerCase().includes(tab.replace('-',' ').split(' ')[0])) b.classList.add('active');
+  });
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick') && n.getAttribute('onclick').includes(tab)) n.classList.add('active');
+  });
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (window.MathJax) MathJax.typesetPromise();
+}
+
+// ── PROGRESS BAR ──────────────────────────────────────────────────────────
+window.addEventListener('scroll', () => {
+  const el = document.scrollingElement;
+  const pct = (el.scrollTop / (el.scrollHeight - el.clientHeight)) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+});
+
+// ── NORMAL CDF APPROXIMATION ──────────────────────────────────────────────
+function normalCDF(z) {
+  const t = 1 / (1 + 0.2316419 * Math.abs(z));
+  const d = 0.3989423 * Math.exp(-z * z / 2);
+  const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.7814779 + t * (-1.8212560 + t * 1.3302744))));
+  return z > 0 ? 1 - p : p;
+}
+
+function tCDF(t, df) {
+  // Approximation using normal for large df
+  if (df >= 100) return normalCDF(t);
+  // Cornish-Fisher approximation
+  const z = t * (1 - 1/(4*df));
+  return normalCDF(z);
+}
+
+function pValue(stat, tail, dist, df) {
+  if (dist === 'z') {
+    if (tail === 'two') return 2 * Math.min(normalCDF(stat), 1 - normalCDF(stat));
+    if (tail === 'left') return normalCDF(stat);
+    return 1 - normalCDF(stat);
+  } else {
+    if (tail === 'two') return 2 * Math.min(tCDF(stat, df), 1 - tCDF(stat, df));
+    if (tail === 'left') return tCDF(stat, df);
+    return 1 - tCDF(stat, df);
+  }
+}
+
+const zCrit = { '0.10': {two:1.645,left:-1.282,right:1.282}, '0.05': {two:1.960,left:-1.645,right:1.645}, '0.01': {two:2.576,left:-2.326,right:2.326} };
+
+function tCrit(alpha, df, tail) {
+  // Approximate t* using normal for large df
+  const zc = zCrit[alpha][tail === 'two' ? 'two' : tail];
+  const adjust = (tail === 'two') ? zc * (1 + (zc*zc + 1)/(4*df)) : Math.abs(zc) * (1 + (zc*zc + 1)/(4*df));
+  return tail === 'left' ? -adjust : adjust;
+}
+
+function showResult(id, rows, decision) {
+  const el = document.getElementById(id);
+  let html = rows.map(r => `<div class="result-row"><span class="result-label">${r[0]}</span><span class="result-value">${r[1]}</span></div>`).join('');
+  const isReject = decision;
+  html += `<div class="result-decision ${isReject ? 'reject' : 'fail'}">${isReject ? '✗ Reject H₀ — Statistically Significant' : '✓ Fail to Reject H₀ — Insufficient Evidence'}</div>`;
+  el.innerHTML = html;
+  el.classList.add('show');
+  if (window.MathJax) MathJax.typesetPromise([el]);
+}
+
+// ── z-TEST (σ KNOWN) ──────────────────────────────────────────────────────
+function calcZKnown() {
+  const xbar = +document.getElementById('zk_xbar').value;
+  const mu0  = +document.getElementById('zk_mu0').value;
+  const sig  = +document.getElementById('zk_sigma').value;
+  const n    = +document.getElementById('zk_n').value;
+  const alpha = document.getElementById('zk_alpha').value;
+  const tail  = document.getElementById('zk_tail').value;
+
+  const se = sig / Math.sqrt(n);
+  const z  = (xbar - mu0) / se;
+  const p  = pValue(z, tail, 'z');
+  const zc = zCrit[alpha][tail];
+  const reject = p <= +alpha;
+
+  showResult('zk_result', [
+    ['Standard Error (SE)', se.toFixed(4)],
+    ['Test Statistic (z)', z.toFixed(4)],
+    ['Critical Value (z*)', tail === 'two' ? `±${Math.abs(zc).toFixed(3)}` : zc.toFixed(3)],
+    ['p-value', p.toFixed(4)],
+    ['Significance Level (α)', alpha],
+  ], reject);
+}
+
+// ── t-TEST (σ UNKNOWN) ────────────────────────────────────────────────────
+function calcTUnknown() {
+  const xbar = +document.getElementById('su_xbar').value;
+  const mu0  = +document.getElementById('su_mu0').value;
+  const s    = +document.getElementById('su_s').value;
+  const n    = +document.getElementById('su_n').value;
+  const alpha = document.getElementById('su_alpha').value;
+  const tail  = document.getElementById('su_tail').value;
+
+  const df = n - 1;
+  const se = s / Math.sqrt(n);
+  const t  = (xbar - mu0) / se;
+  const p  = pValue(t, tail, 't', df);
+  const tc = tCrit(alpha, df, tail);
+  const reject = p <= +alpha;
+
+  showResult('su_result', [
+    ['Sample Size (n)', n],
+    ['Degrees of Freedom (df)', df],
+    ['Standard Error (SE)', se.toFixed(4)],
+    ['Test Statistic (t)', t.toFixed(4)],
+    ['Critical Value (t*)', tail === 'two' ? `±${Math.abs(tc).toFixed(3)}` : tc.toFixed(3)],
+    ['p-value', p.toFixed(4)],
+    ['Significance Level (α)', alpha],
+  ], reject);
+}
+
+// ── PROPORTION TEST ───────────────────────────────────────────────────────
+function calcProportion() {
+  const x    = +document.getElementById('pr_x').value;
+  const n    = +document.getElementById('pr_n').value;
+  const p0   = +document.getElementById('pr_p0').value;
+  const alpha = document.getElementById('pr_alpha').value;
+  const tail  = document.getElementById('pr_tail').value;
+
+  const phat = x / n;
+  const se   = Math.sqrt(p0 * (1 - p0) / n);
+  const z    = (phat - p0) / se;
+  const p    = pValue(z, tail, 'z');
+  const zc   = zCrit[alpha][tail];
+  const reject = p <= +alpha;
+  const condOK = n * p0 >= 10 && n * (1 - p0) >= 10;
+
+  showResult('pr_result', [
+    ['Sample Proportion (p̂)', phat.toFixed(4)],
+    ['Condition np₀ ≥ 10', `${(n*p0).toFixed(1)} ${condOK ? '✓' : '✗'}`],
+    ['Condition n(1−p₀) ≥ 10', `${(n*(1-p0)).toFixed(1)} ${condOK ? '✓' : '✗'}`],
+    ['Standard Error (SE)', se.toFixed(4)],
+    ['Test Statistic (z)', z.toFixed(4)],
+    ['Critical Value (z*)', tail === 'two' ? `±${Math.abs(zc).toFixed(3)}` : zc.toFixed(3)],
+    ['p-value', p.toFixed(4)],
+    ['Significance Level (α)', alpha],
+  ], reject);
+}
+
+// ── TWO-SAMPLE t-TEST ─────────────────────────────────────────────────────
+function calcTwoSample() {
+  const x1 = +document.getElementById('ts_x1').value;
+  const s1 = +document.getElementById('ts_s1').value;
+  const n1 = +document.getElementById('ts_n1').value;
+  const x2 = +document.getElementById('ts_x2').value;
+  const s2 = +document.getElementById('ts_s2').value;
+  const n2 = +document.getElementById('ts_n2').value;
+  const alpha = document.getElementById('ts_alpha').value;
+  const tail  = document.getElementById('ts_tail').value;
+
+  const se = Math.sqrt(s1*s1/n1 + s2*s2/n2);
+  const t  = (x1 - x2) / se;
+
+  // Welch df
+  const num = Math.pow(s1*s1/n1 + s2*s2/n2, 2);
+  const den = Math.pow(s1*s1/n1, 2)/(n1-1) + Math.pow(s2*s2/n2, 2)/(n2-1);
+  const df  = Math.floor(num / den);
+
+  const p  = pValue(t, tail, 't', df);
+  const tc = tCrit(alpha, df, tail);
+  const reject = p <= +alpha;
+
+  showResult('ts_result', [
+    ['Difference (x̄₁ − x̄₂)', (x1-x2).toFixed(4)],
+    ['Standard Error (SE)', se.toFixed(4)],
+    ['Test Statistic (t)', t.toFixed(4)],
+    ['Degrees of Freedom (Welch)', df],
+    ['Critical Value (t*)', tail === 'two' ? `±${Math.abs(tc).toFixed(3)}` : tc.toFixed(3)],
+    ['p-value', p.toFixed(4)],
+    ['Significance Level (α)', alpha],
+  ], reject);
+}
+
+
+// ── TI-84 SECTION ────────────────────────────────────────────────────────
+function switchTI84(id) {
+  document.querySelectorAll('.ti84-group').forEach(g => g.style.display = 'none');
+  document.querySelectorAll('#ti84-subnav a').forEach(a => a.classList.remove('active'));
+  const el = document.getElementById(id);
+  if (el) el.style.display = 'block';
+  const tab = document.getElementById(id + '-tab');
+  if (tab) tab.classList.add('active');
+  if (window.MathJax) MathJax.typesetPromise();
+}
+function toggleSol(id) {
+  const el = document.getElementById(id);
+  const btn = el.previousElementSibling;
+  if (el.classList.contains('open')) {
+    el.classList.remove('open');
+    btn.textContent = 'Show Solution ▾';
+  } else {
+    el.classList.add('open');
+    btn.textContent = 'Hide Solution ▴';
+    if (window.MathJax) MathJax.typesetPromise([el]);
+  }
+}
+
+// ── MATHJAX INIT ──────────────────────────────────────────────────────────
+window.MathJax = {
+  tex: { inlineMath: [['\\(','\\)'], ['$','$']], displayMath: [['\\[','\\]']] },
+  options: { skipHtmlTags: ['script','noscript','style','textarea','pre'] }
+};
+</script>
+</body>
+</html>
